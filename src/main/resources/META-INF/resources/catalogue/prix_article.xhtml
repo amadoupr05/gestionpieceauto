@@ -1,0 +1,94 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Prix des articles</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{prixArticleBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{prixArticleBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+                <f:facet name="right">
+                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{prixArticleBean.nouveau}"
+                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+                </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{prixArticleBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Article">#{ligne.article.libelleAffichage}</p:column>
+            <p:column headerText="Catégorie prix">#{ligne.categoriePrix.libelleAffichage}</p:column>
+            <p:column headerText="Prix HT" sortBy="#{ligne.prixHt}" styleClass="nombre">
+                <h:outputText value="#{ligne.prixHt}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
+            </p:column>
+            <p:column headerText="Date début" sortBy="#{ligne.dateDebut}">
+                <h:outputText value="#{ligne.dateDebut}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Date fin" sortBy="#{ligne.dateFin}">
+                <h:outputText value="#{ligne.dateFin}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
+                                 action="#{prixArticleBean.editer(ligne)}" process="@this" update=":fd:champs"
+                                 oncomplete="PF('dlg').show()"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{prixArticleBean.supprimer(ligne)}" process="@this" update="tbl">
+                    <p:confirm header="Confirmation" message="Supprimer cet enregistrement ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlg" widgetVar="dlg" header="Prix des articles" modal="true" width="820" responsive="true"
+              closeOnEscape="true" fitViewport="true">
+        <h:form id="fd">
+            <p:outputPanel id="champs" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="article" value="Article"/>
+                    <p:autoComplete id="article" value="#{prixArticleBean.selection.article}" completeMethod="#{prixArticleBean.completerArticle}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Article » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="categoriePrix" value="Catégorie prix"/>
+                    <p:autoComplete id="categoriePrix" value="#{prixArticleBean.selection.categoriePrix}" completeMethod="#{prixArticleBean.completerCategoriePrix}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Catégorie prix » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="prixHt" value="Prix HT"/>
+                    <p:inputNumber id="prixHt" value="#{prixArticleBean.selection.prixHt}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Prix HT » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateDebut" value="Date début"/>
+                    <p:datePicker id="dateDebut" value="#{prixArticleBean.selection.dateDebut}" pattern="dd/MM/yyyy" showIcon="true" styleClass="plein" required="true" requiredMessage="Le champ « Date début » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateFin" value="Date fin"/>
+                    <p:datePicker id="dateFin" value="#{prixArticleBean.selection.dateFin}" pattern="dd/MM/yyyy" showIcon="true" styleClass="plein"/>
+                </div>
+            </p:outputPanel>
+            <div class="boutons-dialogue">
+                <p:commandButton value="Annuler" icon="pi pi-times" type="button" styleClass="ui-button-secondary"
+                                 onclick="PF('dlg').hide()"/>
+                <p:commandButton value="Enregistrer" icon="pi pi-check" action="#{prixArticleBean.enregistrer}"
+                                 process="@form" update="champs :f:tbl"
+                                 oncomplete="if (args &amp;&amp; args.succes) PF('dlg').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+</ui:define>
+</ui:composition>

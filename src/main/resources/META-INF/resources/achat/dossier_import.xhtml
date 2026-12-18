@@ -1,0 +1,116 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Dossiers d'importation</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{dossierImportBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{dossierImportBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+                <f:facet name="right">
+                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{dossierImportBean.nouveau}"
+                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+                </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{dossierImportBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Numéro" sortBy="#{ligne.numero}">#{ligne.numero}</p:column>
+            <p:column headerText="Numéro conteneur" sortBy="#{ligne.numeroConteneur}">#{ligne.numeroConteneur}</p:column>
+            <p:column headerText="Numéro BL" sortBy="#{ligne.numeroBl}">#{ligne.numeroBl}</p:column>
+            <p:column headerText="Pays origine" sortBy="#{ligne.paysOrigine}">#{ligne.paysOrigine}</p:column>
+            <p:column headerText="Date départ" sortBy="#{ligne.dateDepart}">
+                <h:outputText value="#{ligne.dateDepart}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Date arrivée port" sortBy="#{ligne.dateArriveePort}">
+                <h:outputText value="#{ligne.dateArriveePort}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Date dédouanement" sortBy="#{ligne.dateDedouanement}">
+                <h:outputText value="#{ligne.dateDedouanement}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
+                                 action="#{dossierImportBean.editer(ligne)}" process="@this" update=":fd:champs"
+                                 oncomplete="PF('dlg').show()"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{dossierImportBean.supprimer(ligne)}" process="@this" update="tbl">
+                    <p:confirm header="Confirmation" message="Supprimer cet enregistrement ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlg" widgetVar="dlg" header="Dossiers d'importation" modal="true" width="820" responsive="true"
+              closeOnEscape="true" fitViewport="true">
+        <h:form id="fd">
+            <p:outputPanel id="champs" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="numero" value="Numéro"/>
+                    <p:inputText id="numero" value="#{dossierImportBean.selection.numero}" maxlength="20" styleClass="plein" required="true" requiredMessage="Le champ « Numéro » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="numeroConteneur" value="Numéro conteneur"/>
+                    <p:inputText id="numeroConteneur" value="#{dossierImportBean.selection.numeroConteneur}" maxlength="20" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="numeroBl" value="Numéro BL"/>
+                    <p:inputText id="numeroBl" value="#{dossierImportBean.selection.numeroBl}" maxlength="30" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="paysOrigine" value="Pays origine"/>
+                    <p:inputText id="paysOrigine" value="#{dossierImportBean.selection.paysOrigine}" maxlength="40" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateDepart" value="Date départ"/>
+                    <p:datePicker id="dateDepart" value="#{dossierImportBean.selection.dateDepart}" pattern="dd/MM/yyyy" showIcon="true" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateArriveePort" value="Date arrivée port"/>
+                    <p:datePicker id="dateArriveePort" value="#{dossierImportBean.selection.dateArriveePort}" pattern="dd/MM/yyyy" showIcon="true" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateDedouanement" value="Date dédouanement"/>
+                    <p:datePicker id="dateDedouanement" value="#{dossierImportBean.selection.dateDedouanement}" pattern="dd/MM/yyyy" showIcon="true" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="transitaire" value="Transitaire"/>
+                    <p:inputText id="transitaire" value="#{dossierImportBean.selection.transitaire}" maxlength="100" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="cleRepartition" value="Clé répartition"/>
+                    <p:selectOneMenu id="cleRepartition" value="#{dossierImportBean.selection.cleRepartition}" styleClass="plein" required="true" requiredMessage="Le champ « Clé répartition » est obligatoire.">
+                    <f:selectItems value="#{dossierImportBean.valeursCleRepartition}"/>
+                </p:selectOneMenu>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="statut" value="Statut"/>
+                    <p:selectOneMenu id="statut" value="#{dossierImportBean.selection.statut}" styleClass="plein" required="true" requiredMessage="Le champ « Statut » est obligatoire.">
+                    <f:selectItems value="#{dossierImportBean.valeursStatut}"/>
+                </p:selectOneMenu>
+                </div>
+            </p:outputPanel>
+            <div class="boutons-dialogue">
+                <p:commandButton value="Annuler" icon="pi pi-times" type="button" styleClass="ui-button-secondary"
+                                 onclick="PF('dlg').hide()"/>
+                <p:commandButton value="Enregistrer" icon="pi pi-check" action="#{dossierImportBean.enregistrer}"
+                                 process="@form" update="champs :f:tbl"
+                                 oncomplete="if (args &amp;&amp; args.succes) PF('dlg').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+</ui:define>
+</ui:composition>

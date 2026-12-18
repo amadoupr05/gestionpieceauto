@@ -1,0 +1,64 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Journal de caisse</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <div class="entete-impression">
+            <strong>#{etatCaisseBean.raisonSociale}</strong> – Journal de caisse<br/>
+            Période du <h:outputText value="#{etatCaisseBean.du}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText> au <h:outputText value="#{etatCaisseBean.au}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText> – Édité le <h:outputText value="#{etatCaisseBean.editeLe}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+        </div>
+        <p:toolbar styleClass="barre no-print">
+            <f:facet name="left">
+                <div class="filtres">
+                    <p:outputLabel for="du" value="Du"/>
+                    <p:datePicker id="du" value="#{etatCaisseBean.du}" pattern="dd/MM/yyyy" showIcon="true" size="10"/>
+                    <p:outputLabel for="au" value="au"/>
+                    <p:datePicker id="au" value="#{etatCaisseBean.au}" pattern="dd/MM/yyyy" showIcon="true" size="10"/>
+                    <p:commandButton value="Actualiser" icon="pi pi-refresh" action="#{etatCaisseBean.actualiser}" process="@form" update="@form"/>
+                </div>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Imprimer" icon="pi pi-print" type="button" onclick="window.print()" styleClass="ui-button-secondary"/>
+                <p:commandButton value="Export CSV" icon="pi pi-file-excel" ajax="false" styleClass="ui-button-secondary" style="margin-left:.5rem">
+                    <p:dataExporter type="csv" target="tbl" fileName="caisse"/>
+                </p:commandButton>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" value="#{etatCaisseBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
+                     emptyMessage="Aucune donnée pour ces critères.">
+                <p:column headerText="Jour">
+                    <h:outputText value="#{r.jour}"><f:convertDateTime type="date" pattern="dd/MM/yyyy"/></h:outputText>
+                </p:column>
+                <p:column headerText="Mode de paiement">
+                    #{r.mode}
+                </p:column>
+                <p:column headerText="Nombre" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCaisseBean.total('nombre')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.nombre}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Montant encaissé" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCaisseBean.total('montant')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.montant}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+        </p:dataTable>
+
+        <h3 class="sous-titre-etat">Mouvements de caisse (dépenses, apports, retraits, versements)</h3>
+        <p:dataTable id="mvt" value="#{etatCaisseBean.mouvements}" var="m" size="small" stripedRows="true" styleClass="table-etat"
+                     emptyMessage="Aucun mouvement de caisse.">
+            <p:column headerText="Date"><h:outputText value="#{m.date_mouvement}"><f:convertDateTime type="both" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Type">#{m.type}</p:column>
+            <p:column headerText="Motif">#{m.motif}</p:column>
+            <p:column headerText="Utilisateur">#{m.utilisateur}</p:column>
+            <p:column headerText="Montant" styleClass="nombre">
+                <f:facet name="footer"><h:outputText value="#{etatCaisseBean.totalMouvements}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                <h:outputText value="#{m.montant}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+            </p:column>
+        </p:dataTable>
+        <div class="solde-etat">Solde de la période (encaissements + mouvements) : <strong><h:outputText value="#{etatCaisseBean.solde}"><f:convertNumber maxFractionDigits="0"/></h:outputText> FCFA</strong></div>
+    </h:form>
+</ui:define>
+</ui:composition>

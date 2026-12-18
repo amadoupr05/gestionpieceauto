@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core">
+<f:view locale="fr" contentType="text/html" encoding="UTF-8">
+<h:head>
+    <title>Connexion – Gestion Pièces Auto</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+               background: linear-gradient(135deg, #1f4e79, #2e75b6); font-family: system-ui, sans-serif; }
+        .boite { background: #fff; width: min(360px, 90vw); padding: 2rem; border-radius: 10px;
+                 box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+        h1 { margin: 0 0 .25rem; color: #1f4e79; font-size: 1.4rem; }
+        p.sous-titre { margin: 0 0 1.5rem; color: #6b7280; }
+        label { display: block; font-size: .9rem; margin: .8rem 0 .3rem; color: #374151; }
+        input { width: 100%; box-sizing: border-box; padding: .65rem .75rem; border: 1px solid #cbd5e1;
+                border-radius: 6px; font-size: 1rem; }
+        button { width: 100%; margin-top: 1.4rem; padding: .75rem; border: 0; border-radius: 6px;
+                 background: #1f4e79; color: #fff; font-size: 1rem; cursor: pointer; }
+        button:hover { background: #2e75b6; }
+        .message { padding: .6rem .75rem; border-radius: 6px; margin-bottom: .5rem; font-size: .9rem; }
+        .erreur { background: #fde8e8; color: #9b1c1c; }
+        .info { background: #e1effe; color: #1e429f; }
+    </style>
+</h:head>
+<h:body>
+    <div class="boite">
+        <h1>Gestion Pièces Auto</h1>
+        <p class="sous-titre">Connectez-vous pour continuer</p>
+        <h:panelGroup rendered="#{not empty param.erreur}" layout="block" styleClass="message erreur">
+            Identifiant ou mot de passe incorrect.
+        </h:panelGroup>
+        <h:panelGroup rendered="#{not empty param.deconnexion}" layout="block" styleClass="message info">
+            Vous êtes déconnecté.
+        </h:panelGroup>
+        <form method="post" action="#{request.contextPath}/login">
+            <label for="username">Identifiant</label>
+            <input type="text" id="username" name="username" autocomplete="username" required="required" autofocus="autofocus"/>
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required="required"/>
+            <button type="submit">Se connecter</button>
+        </form>
+    </div>
+</h:body>
+</f:view>
+</html>

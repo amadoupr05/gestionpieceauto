@@ -1,0 +1,147 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Inventaires</ui:define>
+
+<ui:define name="contenu">
+<h:form id="f">
+<p:outputPanel id="zone">
+
+    <!-- ===================================================== LISTE -->
+    <h:panelGroup rendered="#{not inventaireBean.enEdition}" layout="block">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left"><i class="pi pi-search"/>
+                    <p:inputText value="#{inventaireBean.recherche}" placeholder="N°, dépôt, statut…">
+                        <p:ajax event="keyup" delay="400" listener="#{inventaireBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Nouvel inventaire" icon="pi pi-plus" action="#{inventaireBean.nouvelInventaire}" process="@this" update=":f:zone"/>
+            </f:facet>
+        </p:toolbar>
+        <p:dataTable id="tbl" value="#{inventaireBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+                     paginatorPosition="bottom" size="small" stripedRows="true" emptyMessage="Aucun inventaire.">
+            <p:column headerText="Numéro" sortBy="#{t.numero}">#{t.numero}</p:column>
+            <p:column headerText="Dépôt">#{t.depot.libelleAffichage}</p:column>
+            <p:column headerText="Type" sortBy="#{t.type}">#{t.type}</p:column>
+            <p:column headerText="Début" sortBy="#{t.dateDebut}"><h:outputText value="#{t.dateDebut}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Validé le" sortBy="#{t.dateValidation}"><h:outputText value="#{t.dateValidation}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Validé par">#{t.validePar.libelleAffichage}</p:column>
+            <p:column headerText="Statut" sortBy="#{t.statut}"><span class="statut statut-#{t.statut eq 'EN_COURS' ? 'BROUILLON' : t.statut}">#{t.statut}</span></p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat" action="#{inventaireBean.ouvrir(t)}" process="@this" update=":f:zone"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger" action="#{inventaireBean.supprimer(t)}"
+                                 process="@this" update="tbl" rendered="#{t.statut ne 'VALIDE'}">
+                    <p:confirm header="Confirmation" message="Supprimer cet inventaire et ses lignes ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+    </h:panelGroup>
+
+    <!-- ===================================================== INVENTAIRE : EN-TÊTE + LIGNES -->
+    <h:panelGroup rendered="#{inventaireBean.enEdition}" layout="block">
+        <div class="entete-document">
+            <p:commandButton value="Retour à la liste" icon="pi pi-arrow-left" styleClass="ui-button-secondary ui-button-flat" action="#{inventaireBean.fermer}" process="@this" update=":f:zone"/>
+            <h3>Inventaire #{empty inventaireBean.inventaire.numero ? '(nouveau – numéro attribué à l’enregistrement)' : inventaireBean.inventaire.numero}</h3>
+            <span class="statut statut-#{inventaireBean.inventaire.statut eq 'EN_COURS' ? 'BROUILLON' : inventaireBean.inventaire.statut}">#{inventaireBean.inventaire.statut}</span>
+        </div>
+
+        <p:panel header="En-tête">
+            <div class="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="depot" value="Dépôt"/>
+                    <p:autoComplete id="depot" value="#{inventaireBean.inventaire.depot}" completeMethod="#{inventaireBean.completerDepot}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true"
+                                    disabled="#{not inventaireBean.modifiableLignes or not empty inventaireBean.inventaire.id}" styleClass="plein" required="true" requiredMessage="Le dépôt est obligatoire.">
+                        <p:ajax event="itemSelect" process="@this"/>
+                    </p:autoComplete>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="type" value="Type"/>
+                    <p:selectOneMenu id="type" value="#{inventaireBean.inventaire.type}" disabled="#{not inventaireBean.modifiableLignes}" styleClass="plein" required="true" requiredMessage="Le type est obligatoire.">
+                        <f:selectItems value="#{inventaireBean.valeursType}"/>
+                    </p:selectOneMenu>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateDebut" value="Date début"/>
+                    <p:datePicker id="dateDebut" value="#{inventaireBean.inventaire.dateDebut}" pattern="dd/MM/yyyy HH:mm" showTime="true" showIcon="true"
+                                  disabled="#{not inventaireBean.modifiableLignes}" styleClass="plein" required="true" requiredMessage="La date de début est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel value="Validé le"/>
+                    <h:outputText value="#{inventaireBean.inventaire.dateValidation}" styleClass="valeur-lecture"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                </div>
+                <div class="champ">
+                    <p:outputLabel value="Validé par"/>
+                    <h:outputText value="#{inventaireBean.inventaire.validePar.libelleAffichage}" styleClass="valeur-lecture"/>
+                </div>
+            </div>
+        </p:panel>
+
+        <p:panel header="Lignes d'inventaire" styleClass="panneau-lignes">
+            <p:dataTable id="lignes" value="#{inventaireBean.lignes}" var="l" rowIndexVar="i" size="small" styleClass="table-lignes"
+                         emptyMessage="Aucune ligne : « Charger le stock du dépôt » ou « Ajouter une ligne ».">
+                <p:column headerText="#" style="width:2.5rem">#{i + 1}</p:column>
+                <p:column headerText="Article" style="min-width:22rem">
+                    <p:autoComplete value="#{l.article}" completeMethod="#{inventaireBean.completerArticle}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true" scrollHeight="260"
+                                    disabled="#{not inventaireBean.modifiableLignes}" styleClass="plein" placeholder="Référence, désignation…">
+                        <p:ajax event="itemSelect" process="@this" listener="#{inventaireBean.actualiserTheorique(l)}" update="theorique ecart"/>
+                    </p:autoComplete>
+                </p:column>
+                <p:column headerText="Emplacement" style="min-width:12rem">
+                    <p:autoComplete value="#{l.emplacement}" completeMethod="#{inventaireBean.completerEmplacement}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true" scrollHeight="220"
+                                    disabled="#{not inventaireBean.modifiableLignes}" styleClass="plein">
+                        <p:ajax event="itemSelect" process="@this" listener="#{inventaireBean.actualiserTheorique(l)}" update="theorique ecart"/>
+                    </p:autoComplete>
+                </p:column>
+                <p:column headerText="Qté théorique" styleClass="nombre" style="width:8rem">
+                    <h:outputText id="theorique" value="#{l.quantiteTheorique}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column headerText="Qté comptée" style="width:8rem">
+                    <p:inputNumber value="#{l.quantiteComptee}" decimalPlaces="3" minValue="0" thousandSeparator=" " decimalSeparator="," emptyValue="empty"
+                                   disabled="#{not inventaireBean.modifiableLignes}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="ecart"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Écart" styleClass="nombre" style="width:6rem">
+                    <h:outputText id="ecart" value="#{inventaireBean.ecart(l)}" styleClass="#{inventaireBean.ecart(l) lt 0 ? 'ecart-negatif' : ''}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column headerText="Compté par" style="width:9rem">#{l.comptePar.libelleAffichage}</p:column>
+                <p:column style="width:3rem;text-align:center" rendered="#{inventaireBean.modifiableLignes}">
+                    <p:commandButton icon="pi pi-trash" title="Retirer la ligne" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                     action="#{inventaireBean.retirerLigne(l)}" process="@this" update=":f:lignes"/>
+                </p:column>
+            </p:dataTable>
+            <p:commandButton value="Ajouter une ligne" icon="pi pi-plus" styleClass="ui-button-outlined bouton-ajout" action="#{inventaireBean.ajouterLigne}"
+                             process="@this" update=":f:lignes" rendered="#{inventaireBean.modifiableLignes}"/>
+            <p:commandButton value="Charger le stock du dépôt" icon="pi pi-download" styleClass="ui-button-outlined bouton-ajout" action="#{inventaireBean.chargerStock}"
+                             process="@form" update=":f:lignes" rendered="#{inventaireBean.modifiableLignes}"/>
+        </p:panel>
+
+        <div class="pied-document">
+            <div class="boutons-document">
+                <p:commandButton value="Enregistrer" icon="pi pi-save" action="#{inventaireBean.enregistrerInventaire}" process="@form" update=":f:zone" rendered="#{inventaireBean.modifiableLignes}"/>
+                <p:commandButton value="Valider l'inventaire" icon="pi pi-check" styleClass="ui-button-success" action="#{inventaireBean.validerInventaire}" process="@form" update=":f:zone"
+                                 rendered="#{inventaireBean.modifiableLignes}">
+                    <p:confirm header="Validation" icon="pi pi-exclamation-triangle" message="Les écarts vont être enregistrés comme mouvements de stock et le stock du dépôt sera ajusté. Continuer ?"/>
+                </p:commandButton>
+                <p:commandButton value="Annuler l'inventaire" icon="pi pi-ban" styleClass="ui-button-secondary" action="#{inventaireBean.annulerInventaire}" process="@this"
+                                 update=":f:zone" rendered="#{inventaireBean.modifiableLignes and not empty inventaireBean.inventaire.id}">
+                    <p:confirm header="Annulation" icon="pi pi-exclamation-triangle" message="Annuler cet inventaire ?"/>
+                </p:commandButton>
+                <h:outputText value="Inventaire validé : stock ajusté." styleClass="info-verrou" rendered="#{inventaireBean.inventaire.statut eq 'VALIDE'}"/>
+                <h:outputText value="Inventaire annulé." styleClass="info-verrou" rendered="#{inventaireBean.inventaire.statut eq 'ANNULE'}"/>
+            </div>
+        </div>
+    </h:panelGroup>
+
+</p:outputPanel>
+<p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="420">
+    <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+    <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+</p:confirmDialog>
+</h:form>
+</ui:define>
+</ui:composition>

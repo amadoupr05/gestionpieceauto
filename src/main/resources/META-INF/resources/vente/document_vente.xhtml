@@ -1,0 +1,269 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Devis, commandes et factures</ui:define>
+
+<ui:define name="contenu">
+<h:form id="f">
+<p:outputPanel id="zone">
+
+    <!-- ===================================================== LISTE DES DOCUMENTS -->
+    <h:panelGroup rendered="#{not documentVenteSaisieBean.enEdition}" layout="block">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{documentVenteSaisieBean.recherche}" placeholder="N°, type, statut…">
+                        <p:ajax event="keyup" delay="400" listener="#{documentVenteSaisieBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+            <f:facet name="right">
+                <p:selectOneMenu id="typeNouveau" value="#{documentVenteSaisieBean.typeNouveau}" style="margin-right:.5rem">
+                    <f:selectItems value="#{documentVenteSaisieBean.valeursType}"/>
+                </p:selectOneMenu>
+                <p:commandButton value="Nouveau document" icon="pi pi-plus" action="#{documentVenteSaisieBean.nouveauDocument}"
+                                 process="@this typeNouveau" update=":f:zone"/>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" value="#{documentVenteSaisieBean.modele}" var="d" lazy="true" paginator="true" rows="20"
+                     rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small" stripedRows="true"
+                     emptyMessage="Aucun document.">
+            <p:column headerText="Type" sortBy="#{d.type}">#{d.type}</p:column>
+            <p:column headerText="Numéro" sortBy="#{d.numero}">#{d.numero}</p:column>
+            <p:column headerText="Date" sortBy="#{d.dateDocument}">
+                <h:outputText value="#{d.dateDocument}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+            </p:column>
+            <p:column headerText="Client">#{empty d.client ? 'Client comptoir' : d.client.libelleAffichage}</p:column>
+            <p:column headerText="Total TTC" sortBy="#{d.totalTtc}" styleClass="nombre">
+                <h:outputText value="#{d.totalTtc}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+            </p:column>
+            <p:column headerText="Statut" sortBy="#{d.statut}">
+                <span class="statut statut-#{d.statut}">#{d.statut}</span>
+            </p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat"
+                                 action="#{documentVenteSaisieBean.ouvrir(d)}" process="@this" update=":f:zone"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{documentVenteSaisieBean.supprimer(d)}" process="@this" update="tbl"
+                                 rendered="#{d.statut eq 'BROUILLON'}">
+                    <p:confirm header="Confirmation" message="Supprimer ce document et toutes ses lignes ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+    </h:panelGroup>
+
+    <!-- ===================================================== DOCUMENT : EN-TÊTE + LIGNES -->
+    <h:panelGroup rendered="#{documentVenteSaisieBean.enEdition}" layout="block">
+
+        <div class="entete-document">
+            <p:commandButton value="Retour à la liste" icon="pi pi-arrow-left" styleClass="ui-button-secondary ui-button-flat"
+                             action="#{documentVenteSaisieBean.fermer}" process="@this" update=":f:zone"/>
+            <h3>#{documentVenteSaisieBean.document.type} #{empty documentVenteSaisieBean.document.numero ? '(nouveau – numéro attribué à l’enregistrement)' : documentVenteSaisieBean.document.numero}</h3>
+            <span class="statut statut-#{documentVenteSaisieBean.document.statut}">#{documentVenteSaisieBean.document.statut}</span>
+        </div>
+
+        <p:panel header="En-tête">
+            <div class="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="type" value="Type de document"/>
+                    <p:selectOneMenu id="type" value="#{documentVenteSaisieBean.document.type}" disabled="#{not empty documentVenteSaisieBean.document.id}" styleClass="plein">
+                        <f:selectItems value="#{documentVenteSaisieBean.valeursType}"/>
+                    </p:selectOneMenu>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="date" value="Date"/>
+                    <p:datePicker id="date" value="#{documentVenteSaisieBean.document.dateDocument}" pattern="dd/MM/yyyy HH:mm" showTime="true" showIcon="true"
+                                  disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein" required="true" requiredMessage="La date est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="magasin" value="Magasin"/>
+                    <p:autoComplete id="magasin" value="#{documentVenteSaisieBean.document.magasin}" completeMethod="#{documentVenteSaisieBean.completerMagasin}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein"
+                                    required="true" requiredMessage="Le magasin est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="client" value="Client (vide = client comptoir)"/>
+                    <p:autoComplete id="client" value="#{documentVenteSaisieBean.document.client}" completeMethod="#{documentVenteSaisieBean.completerClient}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="itemSelect" process="@this"/>
+                    </p:autoComplete>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="vehicule" value="Véhicule du client"/>
+                    <p:autoComplete id="vehicule" value="#{documentVenteSaisieBean.document.vehiculeClient}" completeMethod="#{documentVenteSaisieBean.completerVehiculeClient}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="vendeur" value="Vendeur"/>
+                    <p:autoComplete id="vendeur" value="#{documentVenteSaisieBean.document.vendeur}" completeMethod="#{documentVenteSaisieBean.completerUtilisateur}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein"
+                                    required="true" requiredMessage="Le vendeur est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="echeance" value="Date d'échéance"/>
+                    <p:datePicker id="echeance" value="#{documentVenteSaisieBean.document.dateEcheance}" pattern="dd/MM/yyyy" showIcon="true"
+                                  disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="origine" value="Document d'origine (ex. facture d'un avoir)"/>
+                    <p:autoComplete id="origine" value="#{documentVenteSaisieBean.document.documentOrigine}" completeMethod="#{documentVenteSaisieBean.completerDocumentVente}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein"/>
+                </div>
+            </div>
+        </p:panel>
+
+        <p:panel header="Lignes" styleClass="panneau-lignes">
+            <p:dataTable id="lignes" value="#{documentVenteSaisieBean.lignes}" var="l" rowIndexVar="i" size="small"
+                         emptyMessage="Aucune ligne : cliquez sur « Ajouter une ligne »." styleClass="table-lignes">
+                <p:column headerText="#" style="width:2.5rem">#{i + 1}</p:column>
+                <p:column headerText="Article" style="min-width:16rem">
+                    <p:autoComplete value="#{l.article}" completeMethod="#{documentVenteSaisieBean.completerArticle}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" scrollHeight="260" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein"
+                                    placeholder="Référence, OEM, désignation…">
+                        <p:ajax event="itemSelect" listener="#{documentVenteSaisieBean.articleChoisi(l)}" process="@this"
+                                update=":f:lignes :f:totaux"/>
+                    </p:autoComplete>
+                </p:column>
+                <p:column headerText="Désignation" style="min-width:12rem">
+                    <p:inputText value="#{l.designation}" maxlength="200" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this"/>
+                    </p:inputText>
+                </p:column>
+                <p:column headerText="Dépôt" style="min-width:9rem">
+                    <p:autoComplete value="#{l.depot}" completeMethod="#{documentVenteSaisieBean.completerDepot}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="itemSelect" process="@this"/>
+                    </p:autoComplete>
+                </p:column>
+                <p:column headerText="Qté" style="width:6rem">
+                    <p:inputNumber value="#{l.quantite}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="montant :f:totaux"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="P.U. HT" style="width:8rem">
+                    <p:inputNumber value="#{l.prixUnitaireHt}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="montant :f:totaux"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Remise %" style="width:6rem">
+                    <p:inputNumber value="#{l.remisePct}" decimalPlaces="2" minValue="0" maxValue="100" decimalSeparator="," disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="montant :f:totaux"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="TVA" style="width:8rem">
+                    <p:selectOneMenu value="#{l.taxe}" converter="#{entiteConverter}" disabled="#{documentVenteSaisieBean.verrouille}" styleClass="plein">
+                        <f:selectItem itemLabel="—" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{documentVenteSaisieBean.taxes}" var="t" itemLabel="#{t.libelleAffichage}" itemValue="#{t}"/>
+                        <p:ajax event="change" process="@this" update=":f:totaux"/>
+                    </p:selectOneMenu>
+                </p:column>
+                <p:column headerText="Montant HT" style="width:8rem" styleClass="nombre">
+                    <h:outputText id="montant" value="#{documentVenteSaisieBean.montant(l)}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column style="width:3rem;text-align:center" rendered="#{not documentVenteSaisieBean.verrouille}">
+                    <p:commandButton icon="pi pi-trash" title="Retirer la ligne" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                     action="#{documentVenteSaisieBean.retirerLigne(l)}" process="@this" update=":f:lignes :f:totaux"/>
+                </p:column>
+            </p:dataTable>
+            <p:commandButton value="Ajouter une ligne" icon="pi pi-plus" styleClass="ui-button-outlined bouton-ajout"
+                             action="#{documentVenteSaisieBean.ajouterLigne}" process="@this" update=":f:lignes"
+                             rendered="#{not documentVenteSaisieBean.verrouille}"/>
+        </p:panel>
+
+        <div class="pied-document">
+            <p:outputPanel id="totaux" styleClass="totaux">
+                <div><span>Total HT</span><h:outputText value="#{documentVenteSaisieBean.totalHt}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+                <div><span>dont remises</span><h:outputText value="#{documentVenteSaisieBean.totalRemise}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+                <div><span>TVA</span><h:outputText value="#{documentVenteSaisieBean.totalTva}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+                <div class="total-ttc"><span>Total TTC (FCFA)</span><h:outputText value="#{documentVenteSaisieBean.totalTtc}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+                <div><span>Déjà réglé</span><h:outputText value="#{documentVenteSaisieBean.document.montantRegle}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+                <div><span>Reste dû</span><h:outputText value="#{documentVenteSaisieBean.resteDu}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+            </p:outputPanel>
+            <div class="boutons-document">
+                <p:commandButton value="Enregistrer" icon="pi pi-save" action="#{documentVenteSaisieBean.enregistrerDocument}"
+                                 process="@form" update=":f:zone" rendered="#{not documentVenteSaisieBean.verrouille}"/>
+                <p:commandButton value="Valider le document" icon="pi pi-check-circle" styleClass="ui-button-success"
+                                 action="#{documentVenteSaisieBean.validerDocument}" process="@form" update=":f:zone"
+                                 rendered="#{not documentVenteSaisieBean.verrouille}">
+                    <p:confirm header="Validation" icon="pi pi-exclamation-triangle"
+                               message="Après validation, le document ne pourra plus être modifié. Pour une facture ou un ticket, le stock sera diminué. Continuer ?"/>
+                </p:commandButton>
+                <p:commandButton value="Encaisser" icon="pi pi-wallet" styleClass="ui-button-warning"
+                                 action="#{documentVenteSaisieBean.preparerEncaissement}" process="@this"
+                                 update=":f:dlgEnc" oncomplete="PF('dlgEnc').show()"
+                                 rendered="#{documentVenteSaisieBean.encaissable}"/>
+                <h:outputText value="Document validé : il n'est plus modifiable." styleClass="info-verrou" rendered="#{documentVenteSaisieBean.verrouille}"/>
+            </div>
+            <h:panelGroup rendered="#{not empty documentVenteSaisieBean.document.id}" layout="block" styleClass="boutons-impression">
+                <h:outputLink value="#{request.contextPath}/impression/document_vente.xhtml" target="_blank" styleClass="ui-button ui-button-outlined lien-bouton">
+                    <f:param name="id" value="#{documentVenteSaisieBean.document.id}"/>
+                    <i class="pi pi-print"/> Imprimer (A4)
+                </h:outputLink>
+                <h:outputLink value="#{request.contextPath}/impression/ticket.xhtml?id=#{documentVenteSaisieBean.document.id}#{documentVenteSaisieBean.parametresTicket}&amp;auto=1"
+                              target="_blank" styleClass="ui-button ui-button-outlined lien-bouton">
+                    <i class="pi pi-receipt"/> Ticket de caisse
+                </h:outputLink>
+            </h:panelGroup>
+        </div>
+    </h:panelGroup>
+
+</p:outputPanel>
+
+<p:dialog id="dlgEnc" widgetVar="dlgEnc" header="Encaissement" modal="true" width="460" responsive="true" closeOnEscape="true">
+    <p:outputPanel id="champsEnc" styleClass="grille-champs">
+        <div class="champ large">
+            <span>Reste dû : <strong><h:outputText value="#{documentVenteSaisieBean.resteDu}"><f:convertNumber maxFractionDigits="0"/></h:outputText> FCFA</strong></span>
+        </div>
+        <div class="champ large">
+            <p:outputLabel for="encMode" value="Mode de paiement"/>
+            <p:selectOneMenu id="encMode" value="#{documentVenteSaisieBean.modePaiement}" converter="#{entiteConverter}" styleClass="plein">
+                <f:selectItems value="#{documentVenteSaisieBean.modesPaiement}" var="m" itemLabel="#{m.libelle}" itemValue="#{m}"/>
+                <p:ajax event="change" process="@this" update="champsEnc"/>
+            </p:selectOneMenu>
+        </div>
+        <div class="champ">
+            <p:outputLabel for="encMontant" value="Montant encaissé"/>
+            <p:inputNumber id="encMontant" value="#{documentVenteSaisieBean.montantEncaisse}" decimalPlaces="0" minValue="0" thousandSeparator=" " styleClass="plein">
+                <p:ajax event="change" process="@this" update="rendu"/>
+            </p:inputNumber>
+        </div>
+        <h:panelGroup rendered="#{documentVenteSaisieBean.modePaiement.code eq 'ESPECES'}" layout="block" styleClass="champ">
+            <p:outputLabel for="encRecu" value="Espèces reçues du client"/>
+            <p:inputNumber id="encRecu" value="#{documentVenteSaisieBean.montantRecu}" decimalPlaces="0" minValue="0" thousandSeparator=" " styleClass="plein">
+                <p:ajax event="keyup" delay="300" process="@this" update="rendu"/>
+            </p:inputNumber>
+        </h:panelGroup>
+        <h:panelGroup rendered="#{documentVenteSaisieBean.modePaiement.code ne 'ESPECES'}" layout="block" styleClass="champ">
+            <p:outputLabel for="encRef" value="Référence de la transaction"/>
+            <p:inputText id="encRef" value="#{documentVenteSaisieBean.referenceTransaction}" maxlength="60" styleClass="plein"
+                         placeholder="ex. ID Orange Money, n° de chèque"/>
+        </h:panelGroup>
+        <div class="champ large">
+            <h:outputText id="rendu" styleClass="monnaie" value="Monnaie à rendre : #{documentVenteSaisieBean.monnaieARendre.toPlainString()} FCFA"/>
+        </div>
+    </p:outputPanel>
+    <div class="boutons-dialogue">
+        <p:commandButton value="Annuler" type="button" styleClass="ui-button-secondary" onclick="PF('dlgEnc').hide()"/>
+        <p:commandButton value="Valider l'encaissement" icon="pi pi-check" action="#{documentVenteSaisieBean.encaisser}"
+                         process="@this champsEnc" update=":f:zone"
+                         oncomplete="if (args &amp;&amp; args.succes) PF('dlgEnc').hide()"/>
+    </div>
+</p:dialog>
+
+<p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="420">
+    <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+    <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+</p:confirmDialog>
+</h:form>
+</ui:define>
+</ui:composition>

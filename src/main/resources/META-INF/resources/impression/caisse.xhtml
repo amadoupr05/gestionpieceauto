@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:view locale="fr" contentType="text/html" encoding="UTF-8">
+<h:head>
+    <title>#{impressionCaisseBean.cloturee ? 'Ticket Z' : 'État X'} – caisse</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <style>
+        @page { size: 80mm auto; margin: 0; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #eef1f5; font-family: "Consolas", "Courier New", monospace; font-size: 12px; color: #000; }
+        .ticket { width: 72mm; margin: 10px auto; background: #fff; padding: 4mm 3mm; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+        .c { text-align: center; } .g { font-weight: 700; } .grand { font-size: 15px; } .petit { font-size: 10px; }
+        .sep { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+        .ligne { display: flex; justify-content: space-between; gap: 2mm; }
+        .ligne span:last-child { text-align: right; white-space: nowrap; }
+        .total { font-size: 14px; font-weight: 700; }
+        .titre-z { font-size: 18px; font-weight: 700; border: 2px solid #000; padding: 1mm; margin: 2mm 0; }
+        .signature { margin-top: 8mm; border-top: 1px solid #000; padding-top: 1mm; font-size: 10px; text-align: center; }
+        .actions { text-align: center; margin: 10px; font-family: Arial, sans-serif; }
+        .actions button { padding: 8px 16px; font-size: 14px; border: 0; border-radius: 6px; background: #1f4e79; color: #fff; cursor: pointer; }
+        @media print { body { background: #fff; } .ticket { margin: 0; box-shadow: none; } .actions { display: none; } }
+    </style>
+</h:head>
+<h:body>
+    <div class="actions"><button type="button" onclick="window.print()">Imprimer</button></div>
+    <h:panelGroup rendered="#{empty impressionCaisseBean.session}" layout="block" styleClass="ticket c">Session de caisse introuvable.</h:panelGroup>
+    <h:panelGroup rendered="#{not empty impressionCaisseBean.session}" layout="block" styleClass="ticket">
+        <div class="c g grand">#{impressionCaisseBean.societe.raisonSociale}</div>
+        <div class="c">#{impressionCaisseBean.session.caisse.magasin.nom}</div>
+        <div class="c titre-z">#{impressionCaisseBean.cloturee ? 'TICKET Z – CLÔTURE' : 'ÉTAT X – PROVISOIRE'}</div>
+        <div class="ligne"><span>Session n°</span><span>#{impressionCaisseBean.session.id}</span></div>
+        <div class="ligne"><span>Caisse</span><span>#{impressionCaisseBean.session.caisse.nom}</span></div>
+        <div class="ligne"><span>Caissier</span><span>#{impressionCaisseBean.session.caissier.nom}</span></div>
+        <div class="ligne"><span>Ouverture</span><span><h:outputText value="#{impressionCaisseBean.session.dateOuverture}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></span></div>
+        <h:panelGroup rendered="#{impressionCaisseBean.cloturee}">
+            <div class="ligne"><span>Clôture</span><span><h:outputText value="#{impressionCaisseBean.session.dateCloture}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></span></div>
+        </h:panelGroup>
+        <hr class="sep"/>
+        <div class="g">ENCAISSEMENTS (#{impressionCaisseBean.resume.nombreReglements})</div>
+        <ui:repeat value="#{impressionCaisseBean.resume.encaissements}" var="e">
+            <div class="ligne"><span>#{e.mode} (#{e.nombre})</span><span><h:outputText value="#{e.montant}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        </ui:repeat>
+        <div class="ligne total"><span>TOTAL ENCAISSÉ</span><span><h:outputText value="#{impressionCaisseBean.resume.totalEncaisse}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <hr class="sep"/>
+        <div class="g">ESPÈCES</div>
+        <div class="ligne"><span>Fond de caisse</span><span><h:outputText value="#{impressionCaisseBean.resume.fondInitial}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <div class="ligne"><span>+ Encaissements espèces</span><span><h:outputText value="#{impressionCaisseBean.resume.especes}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <div class="ligne"><span>+ Apports</span><span><h:outputText value="#{impressionCaisseBean.resume.apports}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <div class="ligne"><span>- Dépenses</span><span><h:outputText value="#{impressionCaisseBean.resume.depenses}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <div class="ligne"><span>- Retraits</span><span><h:outputText value="#{impressionCaisseBean.resume.retraits}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <div class="ligne"><span>- Versements banque</span><span><h:outputText value="#{impressionCaisseBean.resume.versements}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <div class="ligne total"><span>ESPÈCES ATTENDUES</span><span><h:outputText value="#{impressionCaisseBean.resume.especesTheoriques}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <h:panelGroup rendered="#{impressionCaisseBean.cloturee}">
+            <div class="ligne total"><span>ESPÈCES COMPTÉES</span><span><h:outputText value="#{impressionCaisseBean.session.montantCompte}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+            <div class="ligne total"><span>ÉCART</span><span><h:outputText value="#{impressionCaisseBean.ecart}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        </h:panelGroup>
+        <h:panelGroup rendered="#{not empty impressionCaisseBean.resume.mouvements}">
+            <hr class="sep"/>
+            <div class="g">DÉTAIL DES MOUVEMENTS</div>
+            <ui:repeat value="#{impressionCaisseBean.resume.mouvements}" var="m">
+                <div class="ligne petit"><span>#{m.type} – #{m.motif}</span><span><h:outputText value="#{m.montant}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+            </ui:repeat>
+        </h:panelGroup>
+        <hr class="sep"/>
+        <div class="c petit">Édité le <h:outputText value="#{impressionCaisseBean.editeLe}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></div>
+        <h:panelGroup rendered="#{impressionCaisseBean.cloturee}">
+            <div class="ligne"><div class="signature" style="width:45%">Le caissier</div><div class="signature" style="width:45%">Le responsable</div></div>
+        </h:panelGroup>
+    </h:panelGroup>
+    <h:outputScript rendered="#{impressionCaisseBean.impressionAuto}">window.addEventListener('load', function () { window.print(); });</h:outputScript>
+</h:body>
+</f:view>
+</html>

@@ -1,0 +1,62 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Achats par fournisseur</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <div class="entete-impression">
+            <strong>#{etatAchatsBean.raisonSociale}</strong> – Achats par fournisseur<br/>
+            Période du <h:outputText value="#{etatAchatsBean.du}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText> au <h:outputText value="#{etatAchatsBean.au}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText> – Édité le <h:outputText value="#{etatAchatsBean.editeLe}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+        </div>
+        <p:toolbar styleClass="barre no-print">
+            <f:facet name="left">
+                <div class="filtres">
+                    <p:outputLabel for="du" value="Du"/>
+                    <p:datePicker id="du" value="#{etatAchatsBean.du}" pattern="dd/MM/yyyy" showIcon="true" size="10"/>
+                    <p:outputLabel for="au" value="au"/>
+                    <p:datePicker id="au" value="#{etatAchatsBean.au}" pattern="dd/MM/yyyy" showIcon="true" size="10"/>
+                    <p:commandButton value="Actualiser" icon="pi pi-refresh" action="#{etatAchatsBean.actualiser}" process="@form" update="@form"/>
+                </div>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Imprimer" icon="pi pi-print" type="button" onclick="window.print()" styleClass="ui-button-secondary"/>
+                <p:commandButton value="Export CSV" icon="pi pi-file-excel" ajax="false" styleClass="ui-button-secondary" style="margin-left:.5rem">
+                    <p:dataExporter type="csv" target="tbl" fileName="achats"/>
+                </p:commandButton>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" value="#{etatAchatsBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
+                     emptyMessage="Aucune donnée pour ces critères.">
+                <p:column headerText="Code">
+                    #{r.code}
+                </p:column>
+                <p:column headerText="Fournisseur">
+                    #{r.nom}
+                </p:column>
+                <p:column headerText="Pays">
+                    #{r.pays}
+                </p:column>
+                <p:column headerText="Commandes" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatAchatsBean.total('nb_commandes')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.nb_commandes}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Montant (FCFA)" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatAchatsBean.total('montant_xof')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.montant_xof}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Reçu (FCFA)" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatAchatsBean.total('recu_xof')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.recu_xof}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="En cours (FCFA)" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatAchatsBean.total('en_cours_xof')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.en_cours_xof}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+        </p:dataTable>
+
+    </h:form>
+</ui:define>
+</ui:composition>

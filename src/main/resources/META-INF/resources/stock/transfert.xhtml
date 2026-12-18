@@ -1,0 +1,139 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Transferts entre dépôts</ui:define>
+
+<ui:define name="contenu">
+<h:form id="f">
+<p:outputPanel id="zone">
+
+    <!-- ===================================================== LISTE -->
+    <h:panelGroup rendered="#{not transfertSaisieBean.enEdition}" layout="block">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left"><i class="pi pi-search"/>
+                    <p:inputText value="#{transfertSaisieBean.recherche}" placeholder="N°, statut…">
+                        <p:ajax event="keyup" delay="400" listener="#{transfertSaisieBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Nouveau transfert" icon="pi pi-plus" action="#{transfertSaisieBean.nouveauTransfert}" process="@this" update=":f:zone"/>
+            </f:facet>
+        </p:toolbar>
+        <p:dataTable id="tbl" value="#{transfertSaisieBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+                     paginatorPosition="bottom" size="small" stripedRows="true" emptyMessage="Aucun transfert.">
+            <p:column headerText="Numéro" sortBy="#{t.numero}">#{t.numero}</p:column>
+            <p:column headerText="De">#{t.depotSource.nom}</p:column>
+            <p:column headerText="Vers">#{t.depotDestination.nom}</p:column>
+            <p:column headerText="Envoyé le" sortBy="#{t.dateEnvoi}"><h:outputText value="#{t.dateEnvoi}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Reçu le" sortBy="#{t.dateReception}"><h:outputText value="#{t.dateReception}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Statut" sortBy="#{t.statut}"><span class="statut statut-#{t.statut eq 'RECU' ? 'RECUE' : (t.statut eq 'EXPEDIE' ? 'PARTIEL' : t.statut)}">#{t.statut}</span></p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat" action="#{transfertSaisieBean.ouvrir(t)}" process="@this" update=":f:zone"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger" action="#{transfertSaisieBean.supprimer(t)}"
+                                 process="@this" update="tbl" rendered="#{t.statut eq 'BROUILLON' or t.statut eq 'ANNULE'}">
+                    <p:confirm header="Confirmation" message="Supprimer ce transfert ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+    </h:panelGroup>
+
+    <!-- ===================================================== TRANSFERT : EN-TÊTE + LIGNES -->
+    <h:panelGroup rendered="#{transfertSaisieBean.enEdition}" layout="block">
+        <div class="entete-document">
+            <p:commandButton value="Retour à la liste" icon="pi pi-arrow-left" styleClass="ui-button-secondary ui-button-flat" action="#{transfertSaisieBean.fermer}" process="@this" update=":f:zone"/>
+            <h3>Transfert #{empty transfertSaisieBean.transfert.numero ? '(nouveau – numéro attribué à l’enregistrement)' : transfertSaisieBean.transfert.numero}</h3>
+            <span class="statut statut-#{transfertSaisieBean.transfert.statut eq 'RECU' ? 'RECUE' : (transfertSaisieBean.transfert.statut eq 'EXPEDIE' ? 'PARTIEL' : transfertSaisieBean.transfert.statut)}">#{transfertSaisieBean.transfert.statut}</span>
+        </div>
+
+        <p:panel header="En-tête">
+            <div class="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="source" value="Dépôt de départ"/>
+                    <p:autoComplete id="source" value="#{transfertSaisieBean.transfert.depotSource}" completeMethod="#{transfertSaisieBean.completerDepot}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true"
+                                    disabled="#{not transfertSaisieBean.modifiableLignes}" styleClass="plein" required="true" requiredMessage="Le dépôt de départ est obligatoire.">
+                        <p:ajax event="itemSelect" process="@this" update=":f:lignes"/>
+                    </p:autoComplete>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="destination" value="Dépôt d'arrivée"/>
+                    <p:autoComplete id="destination" value="#{transfertSaisieBean.transfert.depotDestination}" completeMethod="#{transfertSaisieBean.completerDepot}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true"
+                                    disabled="#{not transfertSaisieBean.modifiableLignes}" styleClass="plein" required="true" requiredMessage="Le dépôt d'arrivée est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel value="Envoyé le"/>
+                    <h:outputText value="#{transfertSaisieBean.transfert.dateEnvoi}" styleClass="valeur-lecture"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                </div>
+                <div class="champ">
+                    <p:outputLabel value="Reçu le"/>
+                    <h:outputText value="#{transfertSaisieBean.transfert.dateReception}" styleClass="valeur-lecture"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                </div>
+            </div>
+        </p:panel>
+
+        <p:panel header="Articles transférés" styleClass="panneau-lignes">
+            <p:dataTable id="lignes" value="#{transfertSaisieBean.lignes}" var="l" rowIndexVar="i" size="small" styleClass="table-lignes"
+                         emptyMessage="Aucune ligne : cliquez sur « Ajouter une ligne ».">
+                <p:column headerText="#" style="width:2.5rem">#{i + 1}</p:column>
+                <p:column headerText="Article" style="min-width:18rem">
+                    <p:autoComplete value="#{l.article}" completeMethod="#{transfertSaisieBean.completerArticle}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true" scrollHeight="260"
+                                    disabled="#{not transfertSaisieBean.modifiableLignes}" styleClass="plein" placeholder="Référence, OEM, désignation…">
+                        <p:ajax event="itemSelect" process="@this" update="dispo"/>
+                    </p:autoComplete>
+                </p:column>
+                <p:column headerText="Disponible au départ" styleClass="nombre" style="width:8rem" rendered="#{transfertSaisieBean.modifiableLignes}">
+                    <h:outputText id="dispo" value="#{transfertSaisieBean.disponible(l)}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column headerText="Qté envoyée" style="width:8rem">
+                    <p:inputNumber value="#{l.quantiteEnvoyee}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{not transfertSaisieBean.modifiableLignes}" styleClass="plein">
+                        <p:ajax event="change" process="@this"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Qté reçue" style="width:8rem" rendered="#{transfertSaisieBean.recuOuEnvoye}">
+                    <p:inputNumber value="#{l.quantiteRecue}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{not transfertSaisieBean.aReceptionner}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="ecart"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Écart" styleClass="nombre" style="width:6rem" rendered="#{transfertSaisieBean.recuOuEnvoye}">
+                    <h:outputText id="ecart" value="#{transfertSaisieBean.ecart(l)}" styleClass="#{transfertSaisieBean.ecart(l) lt 0 ? 'ecart-negatif' : ''}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column style="width:3rem;text-align:center" rendered="#{transfertSaisieBean.modifiableLignes}">
+                    <p:commandButton icon="pi pi-trash" title="Retirer la ligne" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                     action="#{transfertSaisieBean.retirerLigne(l)}" process="@this" update=":f:lignes"/>
+                </p:column>
+            </p:dataTable>
+            <p:commandButton value="Ajouter une ligne" icon="pi pi-plus" styleClass="ui-button-outlined bouton-ajout" action="#{transfertSaisieBean.ajouterLigne}"
+                             process="@this" update=":f:lignes" rendered="#{transfertSaisieBean.modifiableLignes}"/>
+        </p:panel>
+
+        <div class="pied-document">
+            <div class="boutons-document">
+                <p:commandButton value="Enregistrer" icon="pi pi-save" action="#{transfertSaisieBean.enregistrerTransfert}" process="@form" update=":f:zone" rendered="#{transfertSaisieBean.modifiableLignes}"/>
+                <p:commandButton value="Expédier" icon="pi pi-send" styleClass="ui-button-success" action="#{transfertSaisieBean.expedier}" process="@form" update=":f:zone"
+                                 rendered="#{transfertSaisieBean.modifiableLignes}">
+                    <p:confirm header="Expédition" icon="pi pi-exclamation-triangle" message="Le stock du dépôt de départ va être diminué. Continuer ?"/>
+                </p:commandButton>
+                <p:commandButton value="Annuler le transfert" icon="pi pi-ban" styleClass="ui-button-secondary" action="#{transfertSaisieBean.annulerTransfert}" process="@this"
+                                 update=":f:zone" rendered="#{transfertSaisieBean.modifiableLignes and not empty transfertSaisieBean.transfert.id}">
+                    <p:confirm header="Annulation" icon="pi pi-exclamation-triangle" message="Annuler ce transfert ?"/>
+                </p:commandButton>
+                <p:commandButton value="Réceptionner" icon="pi pi-download" styleClass="ui-button-success" action="#{transfertSaisieBean.receptionner}"
+                                 process="@form" update=":f:zone" rendered="#{transfertSaisieBean.aReceptionner}">
+                    <p:confirm header="Réception" icon="pi pi-exclamation-triangle" message="Les quantités reçues vont entrer au dépôt d'arrivée. Continuer ?"/>
+                </p:commandButton>
+                <h:outputText value="Transfert reçu au dépôt d'arrivée." styleClass="info-verrou" rendered="#{transfertSaisieBean.transfert.statut eq 'RECU'}"/>
+                <h:outputText value="Transfert annulé." styleClass="info-verrou" rendered="#{transfertSaisieBean.transfert.statut eq 'ANNULE'}"/>
+            </div>
+        </div>
+    </h:panelGroup>
+
+</p:outputPanel>
+<p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="420">
+    <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+    <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+</p:confirmDialog>
+</h:form>
+</ui:define>
+</ui:composition>

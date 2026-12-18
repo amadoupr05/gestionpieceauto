@@ -1,0 +1,17 @@
+# /etc/systemd/system/gestion-pieces.service
+[Unit]
+Description=Gestion Pieces Auto (Spring Boot)
+After=network.target postgresql.service
+
+[Service]
+User=pieces
+Group=pieces
+WorkingDirectory=/opt/gestion-pieces
+EnvironmentFile=/opt/gestion-pieces/.env
+ExecStart=/usr/bin/java -Xms256m -Xmx1g -jar /opt/gestion-pieces/gestion-pieces.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

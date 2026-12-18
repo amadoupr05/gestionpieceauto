@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+<f:view locale="fr" contentType="text/html" encoding="UTF-8">
+<h:head>
+    <title><ui:insert name="titre">Accueil</ui:insert> – Gestion Pièces Auto</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <style>
+        :root { --largeur-menu: 265px; --hauteur-haut: 52px; --bleu: #1f4e79; }
+        body { margin: 0; padding-top: var(--hauteur-haut); background: #f4f6f9; font-family: var(--font-family, system-ui, sans-serif); }
+        .barre-haut { position: fixed; top: 0; left: 0; right: 0; height: var(--hauteur-haut); z-index: 1000; display: flex; align-items: center;
+                      gap: .75rem; padding: 0 1rem; background: var(--bleu); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+        .bouton-menu { background: none; border: 0; color: #fff; font-size: 1.25rem; cursor: pointer; padding: .45rem .55rem; border-radius: 6px; }
+        .bouton-menu:hover { background: rgba(255,255,255,.15); }
+        .barre-haut .marque { color: #fff; margin: 0; }
+        .espace { flex: 1; }
+        .barre-haut .utilisateur { display: flex; align-items: center; gap: 1rem; }
+        .lien-deconnexion { color: #fff; text-decoration: none; padding: .35rem .6rem; border-radius: 6px; }
+        .lien-deconnexion:hover { background: rgba(255,255,255,.15); }
+        .menu-lateral { position: fixed; top: var(--hauteur-haut); bottom: 0; left: 0; width: var(--largeur-menu); z-index: 900; overflow-y: auto;
+                        background: #fff; border-right: 1px solid #e5e7eb; padding: .75rem .5rem 2rem; box-sizing: border-box; transition: transform .2s ease; }
+        .lien-accueil { display: flex; align-items: center; gap: .6rem; padding: .7rem .85rem; margin-bottom: .5rem; border-radius: 6px;
+                        color: var(--bleu); font-weight: 600; text-decoration: none; }
+        .lien-accueil:hover, .lien-accueil.actif { background: #e8eef6; }
+        .menu-panneau.ui-panelmenu .ui-panelmenu-panel { margin-bottom: 2px; }
+        .menu-panneau.ui-panelmenu .ui-panelmenu-header > a { padding: .65rem .85rem; font-weight: 600; }
+        .menu-panneau.ui-panelmenu .ui-panelmenu-content .ui-menuitem-link { padding: .5rem .85rem .5rem 2rem; font-size: .92rem; }
+        .menu-panneau.ui-panelmenu .ui-menuitem-link.actif { background: #e8eef6; color: var(--bleu); font-weight: 600; border-left: 3px solid var(--bleu); }
+        .voile-menu { display: none; }
+        .contenu { margin-left: var(--largeur-menu); transition: margin-left .2s ease; }
+        body.menu-replie .menu-lateral { transform: translateX(-100%); }
+        body.menu-replie .contenu { margin-left: 0; }
+        @media (max-width: 900px) {
+            .menu-lateral { transform: translateX(-100%); box-shadow: 4px 0 20px rgba(0,0,0,.2); }
+            body.menu-ouvert .menu-lateral { transform: none; }
+            body.menu-ouvert .voile-menu { display: block; position: fixed; inset: var(--hauteur-haut) 0 0 0; background: rgba(0,0,0,.35); z-index: 800; }
+            .contenu, body.menu-replie .contenu { margin-left: 0; }
+            .nom-utilisateur, .texte-deconnexion { display: none; }
+            .contenu .ui-datatable { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            .contenu .ui-datatable table { min-width: 640px; }
+            .contenu { padding: .75rem; }
+        }
+        .entete { position: sticky; top: 0; z-index: 100; }
+        .entete .ui-menubar { border-radius: 0; border-width: 0 0 1px 0; }
+        .marque { font-weight: 700; margin-right: 1rem; color: #1f4e79; white-space: nowrap; }
+        .utilisateur { display: flex; align-items: center; gap: .75rem; }
+        .contenu { padding: 1rem 1.25rem; box-sizing: border-box; min-width: 0; }
+        .titre-page { margin: .25rem 0 1rem; color: #1f4e79; font-weight: 600; }
+        .barre { margin-bottom: .75rem; }
+        .grille-champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .9rem 1rem; }
+        .champ { display: flex; flex-direction: column; gap: .3rem; }
+        .champ.large { grid-column: 1 / -1; }
+        .plein, .plein input, .plein .ui-inputfield { width: 100%; box-sizing: border-box; }
+        .boutons-dialogue { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; }
+        .nombre { text-align: right; }
+        .vignette { height: 32px; max-width: 64px; object-fit: contain; vertical-align: middle; }
+        .bloc-image { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb; }
+        .zone-image { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .apercu { max-height: 110px; max-width: 220px; object-fit: contain; border: 1px solid #e5e7eb; border-radius: 6px; padding: 4px; background: #fff; }
+        .sans-image { display: inline-flex; align-items: center; gap: .4rem; width: 160px; height: 80px; justify-content: center; border: 1px dashed #cbd5e1; border-radius: 6px; color: #6b7280; }
+        .actions-image { display: flex; align-items: center; gap: .5rem; }
+        .entete-document { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+        .entete-document h3 { margin: 0; color: #1f4e79; }
+        .panneau-lignes { margin-top: 1rem; }
+        .table-lignes .ui-datatable-data td { vertical-align: middle; }
+        /* Champs avec bouton (liste déroulante, calendrier) : bouton sur la même ligne que la saisie */
+        .ui-autocomplete.plein, .ui-calendar.plein { display: flex !important; width: 100%; }
+        .ui-autocomplete.plein > input, .ui-calendar.plein > input { flex: 1 1 auto; width: auto !important; min-width: 0; }
+        .ui-autocomplete.plein > button, .ui-calendar.plein > button { flex: 0 0 2.6rem; width: 2.6rem; position: relative; }
+        .ui-autocomplete.plein > button .ui-icon, .ui-calendar.plein > button .ui-icon {
+            position: absolute; left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
+        /* Tables de lignes (ventes, achats, transferts, inventaires) : les largeurs minimales des colonnes sont respectées */
+        .table-lignes { overflow-x: auto; }
+        .table-lignes > .ui-datatable-tablewrapper > table { table-layout: auto; }
+        .bouton-ajout { margin-top: .75rem; }
+        .pied-document { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+        .totaux { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: .75rem 1rem; min-width: 300px; margin-left: auto; order: 2; }
+        .totaux div { display: flex; justify-content: space-between; gap: 2rem; padding: .25rem 0; }
+        .totaux .total-ttc { font-weight: 700; font-size: 1.15rem; color: #1f4e79; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; margin: .25rem 0; padding: .4rem 0; }
+        .boutons-document { display: flex; gap: .5rem; align-items: center; order: 1; }
+        .info-verrou { color: #92400e; background: #fef3c7; padding: .5rem .75rem; border-radius: 6px; }
+        .statut { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #e5e7eb; color: #374151; }
+        .statut-BROUILLON { background: #e0e7ff; color: #3730a3; }
+        .statut-VALIDE, .statut-ENVOYEE { background: #dcfce7; color: #166534; }
+        .statut-PAYE, .statut-RECUE { background: #d1fae5; color: #065f46; }
+        .statut-PARTIEL, .statut-PARTIELLE { background: #fef3c7; color: #92400e; }
+        .statut-ANNULE, .statut-ANNULEE { background: #fee2e2; color: #991b1b; }
+        .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+        .carte { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .carte .valeur { font-size: 1.6rem; font-weight: 700; color: #1f4e79; margin-top: .3rem; }
+        .carte .etiquette { color: #6b7280; font-size: .9rem; }
+        .carte.alerte .valeur { color: #c0392b; }
+        .deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1rem; }
+        .filtres { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+        .table-etat .ui-datatable-tfoot td { font-weight: 700; text-align: right; background: #f1f5f9; }
+        .sous-titre-etat { color: #1f4e79; margin: 1.5rem 0 .5rem; }
+        .solde-etat { margin-top: 1rem; font-size: 1.1rem; text-align: right; }
+        .entete-impression { display: none; }
+        a.lien-bouton { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .9rem; text-decoration: none; }
+        .bandeau-succes { display: flex; align-items: center; gap: 1rem; background: #dcfce7; color: #166534; padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+        .cloture { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+        .table-comptage { flex: 1; min-width: 320px; max-width: 520px; }
+        .boutons-cloture { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+        .ecart-negatif { color: #b91c1c; font-weight: 700; }
+        .ecart-positif { color: #b45309; font-weight: 700; }
+        .ecart-nul { color: #166534; font-weight: 700; }
+        .monnaie { font-size: 1.1rem; font-weight: 700; color: #166534; }
+        .boutons-impression { display: flex; gap: .5rem; flex-wrap: wrap; }
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            body { background: #fff; }
+            .barre-haut, .menu-lateral, .voile-menu, .no-print, .ui-paginator, .ui-growl, .titre-page, .boutons-document, .boutons-impression { display: none !important; }
+            .entete-impression { display: block; margin-bottom: 8px; font-size: 12px; }
+            body { padding-top: 0; }
+            .contenu { max-width: none; padding: 0; margin-left: 0 !important; }
+            .ui-datatable table { font-size: 10px; }
+        }
+        @media (max-width: 640px) { .contenu { padding: .75rem; } .deux-colonnes { grid-template-columns: 1fr; } }
+    </style>
+</h:head>
+<h:body>
+    <p:growl id="msg" showDetail="false" life="6000">
+        <p:autoUpdate/>
+    </p:growl>
+
+    <header class="barre-haut">
+        <button type="button" class="bouton-menu" onclick="basculerMenu()" aria-label="Afficher ou masquer le menu" title="Menu">
+            <i class="pi pi-bars"/>
+        </button>
+        <span class="marque"><i class="pi pi-car"/> Pièces Auto</span>
+        <span class="espace"/>
+        <span class="utilisateur">
+            <span class="nom-utilisateur"><i class="pi pi-user"/> #{request.remoteUser}</span>
+            <h:outputLink value="#{request.contextPath}/logout" styleClass="lien-deconnexion" title="Déconnexion">
+                <i class="pi pi-sign-out"/><span class="texte-deconnexion"> Déconnexion</span>
+            </h:outputLink>
+        </span>
+    </header>
+
+    <aside class="menu-lateral" id="menuLateral">
+        <h:form id="menu">
+            <h:link outcome="/index" styleClass="lien-accueil"><i class="pi pi-home"/> Tableau de bord</h:link>
+            <p:panelMenu styleClass="menu-panneau" stateful="true">
+                <p:submenu label="Catalogue" icon="pi pi-book" rendered="#{droits.unParmi('/catalogue/famille.xhtml,/catalogue/marque_piece.xhtml,/catalogue/article.xhtml,/catalogue/reference_article.xhtml,/catalogue/categorie_prix.xhtml,/catalogue/prix_article.xhtml,/catalogue/marque_vehicule.xhtml,/catalogue/modele_vehicule.xhtml,/catalogue/compatibilite.xhtml')}">
+                    <p:menuitem value="Familles de pièces" outcome="/catalogue/famille" rendered="#{droits.acces('/catalogue/famille.xhtml')}"/>
+                    <p:menuitem value="Marques de pièces" outcome="/catalogue/marque_piece" rendered="#{droits.acces('/catalogue/marque_piece.xhtml')}"/>
+                    <p:menuitem value="Articles" outcome="/catalogue/article" rendered="#{droits.acces('/catalogue/article.xhtml')}"/>
+                    <p:menuitem value="Références (OEM / équivalences)" outcome="/catalogue/reference_article" rendered="#{droits.acces('/catalogue/reference_article.xhtml')}"/>
+                    <p:menuitem value="Catégories de prix" outcome="/catalogue/categorie_prix" rendered="#{droits.acces('/catalogue/categorie_prix.xhtml')}"/>
+                    <p:menuitem value="Prix des articles" outcome="/catalogue/prix_article" rendered="#{droits.acces('/catalogue/prix_article.xhtml')}"/>
+                    <p:menuitem value="Marques de véhicules" outcome="/catalogue/marque_vehicule" rendered="#{droits.acces('/catalogue/marque_vehicule.xhtml')}"/>
+                    <p:menuitem value="Modèles de véhicules" outcome="/catalogue/modele_vehicule" rendered="#{droits.acces('/catalogue/modele_vehicule.xhtml')}"/>
+                    <p:menuitem value="Compatibilités pièces / véhicules" outcome="/catalogue/compatibilite" rendered="#{droits.acces('/catalogue/compatibilite.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="Stock" icon="pi pi-box" rendered="#{droits.unParmi('/stock/stock.xhtml,/stock/mouvement_stock.xhtml,/stock/numero_serie.xhtml,/stock/transfert.xhtml,/stock/inventaire.xhtml')}">
+                    <p:menuitem value="Stocks" outcome="/stock/stock" rendered="#{droits.acces('/stock/stock.xhtml')}"/>
+                    <p:menuitem value="Mouvements de stock" outcome="/stock/mouvement_stock" rendered="#{droits.acces('/stock/mouvement_stock.xhtml')}"/>
+                    <p:menuitem value="Numéros de série" outcome="/stock/numero_serie" rendered="#{droits.acces('/stock/numero_serie.xhtml')}"/>
+                    <p:menuitem value="Transferts entre dépôts" outcome="/stock/transfert" rendered="#{droits.acces('/stock/transfert.xhtml')}"/>
+                    <p:menuitem value="Inventaires" outcome="/stock/inventaire" rendered="#{droits.acces('/stock/inventaire.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="Ventes" icon="pi pi-shopping-cart" rendered="#{droits.unParmi('/vente/document_vente.xhtml,/vente/reglement.xhtml,/vente/affectation_reglement.xhtml')}">
+                    <p:menuitem value="Devis, commandes et factures" outcome="/vente/document_vente" rendered="#{droits.acces('/vente/document_vente.xhtml')}"/>
+                    <p:menuitem value="Règlements clients" outcome="/vente/reglement" rendered="#{droits.acces('/vente/reglement.xhtml')}"/>
+                    <p:menuitem value="Affectations des règlements" outcome="/vente/affectation_reglement" rendered="#{droits.acces('/vente/affectation_reglement.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="Caisse" icon="pi pi-wallet" rendered="#{droits.unParmi('/caisse/ma_caisse.xhtml,/caisse/mode_paiement.xhtml,/caisse/caisse.xhtml,/caisse/session_caisse.xhtml,/caisse/mouvement_caisse.xhtml')}">
+                    <p:menuitem value="Ma caisse (ouverture / clôture)" outcome="/caisse/ma_caisse" rendered="#{droits.acces('/caisse/ma_caisse.xhtml')}"/>
+                    <p:menuitem value="Modes de paiement" outcome="/caisse/mode_paiement" rendered="#{droits.acces('/caisse/mode_paiement.xhtml')}"/>
+                    <p:menuitem value="Caisses" outcome="/caisse/caisse" rendered="#{droits.acces('/caisse/caisse.xhtml')}"/>
+                    <p:menuitem value="Sessions de caisse" outcome="/caisse/session_caisse" rendered="#{droits.acces('/caisse/session_caisse.xhtml')}"/>
+                    <p:menuitem value="Mouvements de caisse" outcome="/caisse/mouvement_caisse" rendered="#{droits.acces('/caisse/mouvement_caisse.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="Achats" icon="pi pi-truck" rendered="#{droits.unParmi('/achat/dossier_import.xhtml,/achat/frais_import.xhtml,/achat/commande_achat.xhtml,/achat/reception.xhtml,/achat/facture_fournisseur.xhtml')}">
+                    <p:menuitem value="Dossiers d'importation" outcome="/achat/dossier_import" rendered="#{droits.acces('/achat/dossier_import.xhtml')}"/>
+                    <p:menuitem value="Frais d'importation" outcome="/achat/frais_import" rendered="#{droits.acces('/achat/frais_import.xhtml')}"/>
+                    <p:menuitem value="Commandes fournisseurs" outcome="/achat/commande_achat" rendered="#{droits.acces('/achat/commande_achat.xhtml')}"/>
+                    <p:menuitem value="Réceptions fournisseurs" outcome="/achat/reception" rendered="#{droits.acces('/achat/reception.xhtml')}"/>
+                    <p:menuitem value="Factures fournisseurs" outcome="/achat/facture_fournisseur" rendered="#{droits.acces('/achat/facture_fournisseur.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="Tiers" icon="pi pi-users" rendered="#{droits.unParmi('/tiers/client.xhtml,/tiers/vehicule_client.xhtml,/tiers/fournisseur.xhtml')}">
+                    <p:menuitem value="Clients" outcome="/tiers/client" rendered="#{droits.acces('/tiers/client.xhtml')}"/>
+                    <p:menuitem value="Véhicules des clients" outcome="/tiers/vehicule_client" rendered="#{droits.acces('/tiers/vehicule_client.xhtml')}"/>
+                    <p:menuitem value="Fournisseurs" outcome="/tiers/fournisseur" rendered="#{droits.acces('/tiers/fournisseur.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="Référentiel" icon="pi pi-cog" rendered="#{droits.unParmi('/referentiel/devise.xhtml,/referentiel/societe.xhtml,/referentiel/magasin.xhtml,/referentiel/depot.xhtml,/referentiel/emplacement.xhtml,/referentiel/utilisateur.xhtml,/referentiel/role.xhtml,/referentiel/utilisateur_role.xhtml,/referentiel/taxe.xhtml')}">
+                    <p:menuitem value="Devises" outcome="/referentiel/devise" rendered="#{droits.acces('/referentiel/devise.xhtml')}"/>
+                    <p:menuitem value="Sociétés" outcome="/referentiel/societe" rendered="#{droits.acces('/referentiel/societe.xhtml')}"/>
+                    <p:menuitem value="Magasins" outcome="/referentiel/magasin" rendered="#{droits.acces('/referentiel/magasin.xhtml')}"/>
+                    <p:menuitem value="Dépôts" outcome="/referentiel/depot" rendered="#{droits.acces('/referentiel/depot.xhtml')}"/>
+                    <p:menuitem value="Emplacements" outcome="/referentiel/emplacement" rendered="#{droits.acces('/referentiel/emplacement.xhtml')}"/>
+                    <p:menuitem value="Utilisateurs" outcome="/referentiel/utilisateur" rendered="#{droits.acces('/referentiel/utilisateur.xhtml')}"/>
+                    <p:menuitem value="Rôles" outcome="/referentiel/role" rendered="#{droits.acces('/referentiel/role.xhtml')}"/>
+                    <p:menuitem value="Rôles des utilisateurs" outcome="/referentiel/utilisateur_role" rendered="#{droits.acces('/referentiel/utilisateur_role.xhtml')}"/>
+                    <p:menuitem value="Taxes" outcome="/referentiel/taxe" rendered="#{droits.acces('/referentiel/taxe.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="Audit" icon="pi pi-shield" rendered="#{droits.unParmi('/audit/journal_audit.xhtml')}">
+                    <p:menuitem value="Journal d'audit" outcome="/audit/journal_audit" rendered="#{droits.acces('/audit/journal_audit.xhtml')}"/>
+                </p:submenu>
+                <p:submenu label="États" icon="pi pi-chart-bar" rendered="#{droits.unParmi('/etats/ventes.xhtml,/etats/ventes_articles.xhtml,/etats/caisse.xhtml,/etats/stock.xhtml,/etats/creances.xhtml,/etats/achats.xhtml')}">
+                    <p:menuitem value="Journal des ventes" outcome="/etats/ventes" rendered="#{droits.acces('/etats/ventes.xhtml')}"/>
+                    <p:menuitem value="Ventes et marges par article" outcome="/etats/ventes_articles" rendered="#{droits.acces('/etats/ventes_articles.xhtml')}"/>
+                    <p:menuitem value="Journal de caisse" outcome="/etats/caisse" rendered="#{droits.acces('/etats/caisse.xhtml')}"/>
+                    <p:menuitem value="Stock valorisé" outcome="/etats/stock" rendered="#{droits.acces('/etats/stock.xhtml')}"/>
+                    <p:menuitem value="Créances clients (balance âgée)" outcome="/etats/creances" rendered="#{droits.acces('/etats/creances.xhtml')}"/>
+                    <p:menuitem value="Achats par fournisseur" outcome="/etats/achats" rendered="#{droits.acces('/etats/achats.xhtml')}"/>
+                </p:submenu>
+            </p:panelMenu>
+        </h:form>
+    </aside>
+    <div class="voile-menu" onclick="basculerMenu()"/>
+
+    <main class="contenu">
+        <h2 class="titre-page"><ui:insert name="titre"/></h2>
+        <ui:insert name="contenu"/>
+    </main>
+    <script>
+    //<![CDATA[
+        function basculerMenu() {
+            var b = document.body;
+            if (window.innerWidth <= 900) { b.classList.toggle('menu-ouvert'); return; }
+            b.classList.toggle('menu-replie');
+            try { localStorage.setItem('menuReplie', b.classList.contains('menu-replie') ? '1' : '0'); } catch (e) { /* stockage indisponible */ }
+        }
+        (function () {
+            try { if (localStorage.getItem('menuReplie') === '1' && window.innerWidth > 900) document.body.classList.add('menu-replie'); } catch (e) { }
+            var page = window.location.pathname;
+            document.querySelectorAll('.menu-lateral a[href]').forEach(function (a) {
+                if (a.pathname === page) { a.classList.add('actif'); }
+            });
+        })();
+    //]]>
+    </script>
+</h:body>
+</f:view>
+</html>

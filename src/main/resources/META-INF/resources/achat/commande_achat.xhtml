@@ -1,0 +1,186 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Commandes fournisseurs</ui:define>
+
+<ui:define name="contenu">
+<h:form id="f">
+<p:outputPanel id="zone">
+
+    <!-- ===================================================== LISTE DES COMMANDES -->
+    <h:panelGroup rendered="#{not commandeAchatSaisieBean.enEdition}" layout="block">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{commandeAchatSaisieBean.recherche}" placeholder="N°, statut…">
+                        <p:ajax event="keyup" delay="400" listener="#{commandeAchatSaisieBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Nouvelle commande" icon="pi pi-plus" action="#{commandeAchatSaisieBean.nouvelleCommande}"
+                                 process="@this" update=":f:zone"/>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" value="#{commandeAchatSaisieBean.modele}" var="c" lazy="true" paginator="true" rows="20"
+                     rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small" stripedRows="true"
+                     emptyMessage="Aucune commande.">
+            <p:column headerText="Numéro" sortBy="#{c.numero}">#{c.numero}</p:column>
+            <p:column headerText="Date" sortBy="#{c.dateCommande}">
+                <h:outputText value="#{c.dateCommande}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Fournisseur">#{c.fournisseur.libelleAffichage}</p:column>
+            <p:column headerText="Total" sortBy="#{c.totalDevise}" styleClass="nombre">
+                <h:outputText value="#{c.totalDevise}"><f:convertNumber maxFractionDigits="2"/></h:outputText> #{c.devise.code}
+            </p:column>
+            <p:column headerText="Livraison prévue" sortBy="#{c.datePrevue}">
+                <h:outputText value="#{c.datePrevue}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Statut" sortBy="#{c.statut}"><span class="statut statut-#{c.statut}">#{c.statut}</span></p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat"
+                                 action="#{commandeAchatSaisieBean.ouvrir(c)}" process="@this" update=":f:zone"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{commandeAchatSaisieBean.supprimer(c)}" process="@this" update="tbl"
+                                 rendered="#{c.statut eq 'BROUILLON'}">
+                    <p:confirm header="Confirmation" message="Supprimer cette commande et toutes ses lignes ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+    </h:panelGroup>
+
+    <!-- ===================================================== COMMANDE : EN-TÊTE + LIGNES -->
+    <h:panelGroup rendered="#{commandeAchatSaisieBean.enEdition}" layout="block">
+
+        <div class="entete-document">
+            <p:commandButton value="Retour à la liste" icon="pi pi-arrow-left" styleClass="ui-button-secondary ui-button-flat"
+                             action="#{commandeAchatSaisieBean.fermer}" process="@this" update=":f:zone"/>
+            <h3>Commande #{empty commandeAchatSaisieBean.commande.numero ? '(nouvelle – numéro attribué à l’enregistrement)' : commandeAchatSaisieBean.commande.numero}</h3>
+            <span class="statut statut-#{commandeAchatSaisieBean.commande.statut}">#{commandeAchatSaisieBean.commande.statut}</span>
+        </div>
+
+        <p:panel header="En-tête">
+            <div class="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="fournisseur" value="Fournisseur"/>
+                    <p:autoComplete id="fournisseur" value="#{commandeAchatSaisieBean.commande.fournisseur}" completeMethod="#{commandeAchatSaisieBean.completerFournisseur}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein"
+                                    required="true" requiredMessage="Le fournisseur est obligatoire.">
+                        <p:ajax event="itemSelect" listener="#{commandeAchatSaisieBean.fournisseurChoisi}" process="@this"
+                                update="devise taux :f:totaux"/>
+                    </p:autoComplete>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateCommande" value="Date de commande"/>
+                    <p:datePicker id="dateCommande" value="#{commandeAchatSaisieBean.commande.dateCommande}" pattern="dd/MM/yyyy" showIcon="true"
+                                  disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein" required="true" requiredMessage="La date de commande est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="datePrevue" value="Livraison prévue"/>
+                    <p:datePicker id="datePrevue" value="#{commandeAchatSaisieBean.commande.datePrevue}" pattern="dd/MM/yyyy" showIcon="true"
+                                  disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="devise" value="Devise"/>
+                    <p:autoComplete id="devise" value="#{commandeAchatSaisieBean.commande.devise}" completeMethod="#{commandeAchatSaisieBean.completerDevise}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein"
+                                    required="true" requiredMessage="La devise est obligatoire.">
+                        <p:ajax event="itemSelect" listener="#{commandeAchatSaisieBean.deviseChoisie}" process="@this"
+                                update="taux :f:totaux"/>
+                    </p:autoComplete>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="taux" value="Taux de change (1 devise = … FCFA)"/>
+                    <p:inputNumber id="taux" value="#{commandeAchatSaisieBean.commande.tauxChange}" decimalPlaces="6" minValue="0" decimalSeparator=","
+                                   thousandSeparator=" " disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein" required="true"
+                                   requiredMessage="Le taux de change est obligatoire.">
+                        <p:ajax event="change" process="@this" update=":f:totaux"/>
+                    </p:inputNumber>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dossier" value="Dossier d'importation"/>
+                    <p:autoComplete id="dossier" value="#{commandeAchatSaisieBean.commande.dossierImport}" completeMethod="#{commandeAchatSaisieBean.completerDossierImport}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="statut" value="Statut"/>
+                    <p:selectOneMenu id="statut" value="#{commandeAchatSaisieBean.commande.statut}" disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein">
+                        <f:selectItems value="#{commandeAchatSaisieBean.valeursStatut}"/>
+                    </p:selectOneMenu>
+                </div>
+            </div>
+        </p:panel>
+
+        <p:panel header="Lignes" styleClass="panneau-lignes">
+            <p:dataTable id="lignes" value="#{commandeAchatSaisieBean.lignes}" var="l" rowIndexVar="i" size="small"
+                         emptyMessage="Aucune ligne : cliquez sur « Ajouter une ligne »." styleClass="table-lignes">
+                <p:column headerText="#" style="width:2.5rem">#{i + 1}</p:column>
+                <p:column headerText="Article" style="min-width:20rem">
+                    <p:autoComplete value="#{l.article}" completeMethod="#{commandeAchatSaisieBean.completerArticle}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" scrollHeight="260" disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein"
+                                    placeholder="Référence, OEM, désignation…">
+                        <p:ajax event="itemSelect" process="@this"/>
+                    </p:autoComplete>
+                </p:column>
+                <p:column headerText="Quantité" style="width:8rem">
+                    <p:inputNumber value="#{l.quantite}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="montant :f:totaux"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Prix unitaire (devise)" style="width:10rem">
+                    <p:inputNumber value="#{l.prixUnitaireDevise}" decimalPlaces="2" minValue="0" thousandSeparator=" "
+                                   decimalSeparator="," disabled="#{commandeAchatSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="montant :f:totaux"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Reçu" style="width:6rem" styleClass="nombre">
+                    <h:outputText value="#{l.quantiteRecue}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Montant" style="width:9rem" styleClass="nombre">
+                    <h:outputText id="montant" value="#{commandeAchatSaisieBean.montant(l)}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
+                </p:column>
+                <p:column style="width:3rem;text-align:center" rendered="#{not commandeAchatSaisieBean.verrouille}">
+                    <p:commandButton icon="pi pi-trash" title="Retirer la ligne" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                     action="#{commandeAchatSaisieBean.retirerLigne(l)}" process="@this" update=":f:lignes :f:totaux"/>
+                </p:column>
+            </p:dataTable>
+            <p:commandButton value="Ajouter une ligne" icon="pi pi-plus" styleClass="ui-button-outlined bouton-ajout"
+                             action="#{commandeAchatSaisieBean.ajouterLigne}" process="@this" update=":f:lignes"
+                             rendered="#{not commandeAchatSaisieBean.verrouille}"/>
+        </p:panel>
+
+        <div class="pied-document">
+            <p:outputPanel id="totaux" styleClass="totaux">
+                <div class="total-ttc"><span>Total (#{commandeAchatSaisieBean.commande.devise.code})</span><h:outputText value="#{commandeAchatSaisieBean.total}"><f:convertNumber maxFractionDigits="2"/></h:outputText></div>
+                <div><span>Contre-valeur (FCFA)</span><h:outputText value="#{commandeAchatSaisieBean.totalXof}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+            </p:outputPanel>
+            <div class="boutons-document">
+                <p:commandButton value="Enregistrer" icon="pi pi-save" action="#{commandeAchatSaisieBean.enregistrerCommande}"
+                                 process="@form" update=":f:zone" rendered="#{not commandeAchatSaisieBean.verrouille}"/>
+                <h:outputLink value="#{request.contextPath}/impression/commande_achat.xhtml" target="_blank"
+                              styleClass="ui-button ui-button-outlined lien-bouton" rendered="#{not empty commandeAchatSaisieBean.commande.id}">
+                    <f:param name="id" value="#{commandeAchatSaisieBean.commande.id}"/>
+                    <i class="pi pi-print"/> Imprimer le bon de commande
+                </h:outputLink>
+                <h:outputText value="Commande #{commandeAchatSaisieBean.commande.statut eq 'RECUE' ? 'reçue' : 'annulée'} : elle n'est plus modifiable."
+                              styleClass="info-verrou" rendered="#{commandeAchatSaisieBean.verrouille}"/>
+            </div>
+        </div>
+    </h:panelGroup>
+
+</p:outputPanel>
+
+<p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+    <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+    <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+</p:confirmDialog>
+</h:form>
+</ui:define>
+</ui:composition>

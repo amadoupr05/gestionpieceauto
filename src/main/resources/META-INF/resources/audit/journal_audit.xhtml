@@ -1,0 +1,40 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Journal d'audit</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{journalAuditBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{journalAuditBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{journalAuditBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Date action" sortBy="#{ligne.dateAction}">
+                <h:outputText value="#{ligne.dateAction}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+            </p:column>
+            <p:column headerText="Utilisateur">#{ligne.utilisateur.libelleAffichage}</p:column>
+            <p:column headerText="Action" sortBy="#{ligne.action}">#{ligne.action}</p:column>
+            <p:column headerText="Entité" sortBy="#{ligne.entite}">#{ligne.entite}</p:column>
+            <p:column headerText="Entité" sortBy="#{ligne.entiteId}">#{ligne.entiteId}</p:column>
+            <p:column headerText="Adresse IP" sortBy="#{ligne.adresseIp}">#{ligne.adresseIp}</p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+</ui:define>
+</ui:composition>

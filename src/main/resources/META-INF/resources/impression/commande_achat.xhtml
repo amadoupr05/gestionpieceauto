@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:view locale="fr" contentType="text/html" encoding="UTF-8">
+<h:head>
+    <title>Bon de commande #{impressionAchatBean.commande.numero}</title>
+    <style>
+        @page { size: A4; margin: 14mm 12mm; }
+        * { box-sizing: border-box; }
+        table { font-size: inherit; }
+        body { margin: 0; background: #eef1f5; font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; color: #1f2937; }
+        .page { width: 210mm; min-height: 297mm; margin: 12px auto; background: #fff; padding: 14mm 12mm; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+        .actions { text-align: center; margin: 12px; }
+        .actions button { padding: 8px 18px; font-size: 14px; border: 0; border-radius: 6px; background: #1f4e79; color: #fff; cursor: pointer; }
+        .entete { display: flex; justify-content: space-between; gap: 16px; border-bottom: 3px solid #1f4e79; padding-bottom: 10px; }
+        .emetteur { display: flex; gap: 12px; }
+        .emetteur img { max-height: 70px; max-width: 150px; object-fit: contain; }
+        .emetteur h1 { margin: 0 0 4px; font-size: 18px; color: #1f4e79; }
+        p { margin: 1px 0; }
+        .titre { text-align: right; }
+        .titre h2 { margin: 0; font-size: 22px; color: #1f4e79; }
+        .titre td { padding: 1px 0 1px 10px; }
+        .etiquette { color: #6b7280; font-size: 10px; text-transform: uppercase; }
+        .fournisseur { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px; margin: 14px 0; width: 50%; margin-left: auto; }
+        table.lignes { width: 100%; border-collapse: collapse; }
+        table.lignes th { background: #1f4e79; color: #fff; padding: 6px; text-align: left; }
+        table.lignes td { padding: 5px 6px; border-bottom: 1px solid #e5e7eb; }
+        .n { text-align: right; white-space: nowrap; }
+        table.totaux { margin: 12px 0 0 auto; border-collapse: collapse; min-width: 260px; }
+        table.totaux td { padding: 4px 8px; }
+        table.totaux tr.ttc td { background: #1f4e79; color: #fff; font-weight: 700; }
+        .qr { text-align: center; font-size: 9px; color: #6b7280; width: 112px; flex: none; }
+        .qr svg { display: block; margin: 0 auto 2px; }
+        .signatures { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 30px; }
+        .signatures div { width: 45%; border-top: 1px solid #9ca3af; padding-top: 4px; text-align: center; color: #6b7280; }
+        @media print { body { background: #fff; } .page { margin: 0; padding: 0; box-shadow: none; width: auto; min-height: auto; } .actions { display: none; }
+            table.lignes th, table.totaux tr.ttc td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+    </style>
+</h:head>
+<h:body>
+    <div class="actions"><button type="button" onclick="window.print()">Imprimer / Enregistrer en PDF</button></div>
+    <h:panelGroup rendered="#{empty impressionAchatBean.commande}" layout="block" styleClass="page">Commande introuvable.</h:panelGroup>
+    <h:panelGroup rendered="#{not empty impressionAchatBean.commande}" layout="block" styleClass="page">
+        <div class="entete">
+            <div class="emetteur">
+                <h:panelGroup rendered="#{not empty impressionAchatBean.societe.logo}">
+                    <img src="#{request.contextPath}/fichiers/images/#{impressionAchatBean.societe.logo}" alt="Logo"/>
+                </h:panelGroup>
+                <div>
+                    <h1>#{impressionAchatBean.societe.raisonSociale}</h1>
+                    <p>#{impressionAchatBean.societe.adresse}</p>
+                    <p>Tél. : #{impressionAchatBean.societe.telephone} – #{impressionAchatBean.societe.email}</p>
+                    <p>NCC : #{impressionAchatBean.societe.ncc} – RCCM : #{impressionAchatBean.societe.rccm}</p>
+                </div>
+            </div>
+            <div class="titre">
+                <h2>BON DE COMMANDE</h2>
+                <table>
+                    <tr><td class="etiquette">N°</td><td><strong>#{impressionAchatBean.commande.numero}</strong></td></tr>
+                    <tr><td class="etiquette">Date</td><td><h:outputText value="#{impressionAchatBean.commande.dateCommande}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText></td></tr>
+                    <tr><td class="etiquette">Livraison prévue</td><td><h:outputText value="#{impressionAchatBean.commande.datePrevue}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText></td></tr>
+                    <tr><td class="etiquette">Devise</td><td>#{impressionAchatBean.commande.devise.code}</td></tr>
+                </table>
+            </div>
+        </div>
+        <div class="fournisseur">
+            <div class="etiquette">Fournisseur</div>
+            <p><strong>#{impressionAchatBean.commande.fournisseur.nom}</strong></p>
+            <p>#{impressionAchatBean.commande.fournisseur.pays}</p>
+            <p>#{impressionAchatBean.commande.fournisseur.telephone} #{impressionAchatBean.commande.fournisseur.email}</p>
+        </div>
+        <table class="lignes">
+            <thead><tr><th>Référence</th><th>Marque</th><th>Désignation</th><th class="n">Qté</th><th class="n">P.U. (#{impressionAchatBean.commande.devise.code})</th><th class="n">Montant</th></tr></thead>
+            <tbody>
+                <ui:repeat value="#{impressionAchatBean.lignes}" var="l">
+                    <tr>
+                        <td>#{l.article.referenceInterne}</td>
+                        <td>#{l.article.marquePiece.nom}</td>
+                        <td>#{l.article.designation}</td>
+                        <td class="n"><h:outputText value="#{l.quantite}"><f:convertNumber maxFractionDigits="3"/></h:outputText></td>
+                        <td class="n"><h:outputText value="#{l.prixUnitaireDevise}"><f:convertNumber maxFractionDigits="2"/></h:outputText></td>
+                        <td class="n"><h:outputText value="#{impressionAchatBean.montant(l)}"><f:convertNumber maxFractionDigits="2"/></h:outputText></td>
+                    </tr>
+                </ui:repeat>
+            </tbody>
+        </table>
+        <table class="totaux">
+            <tr class="ttc"><td>Total (#{impressionAchatBean.commande.devise.code})</td><td class="n"><h:outputText value="#{impressionAchatBean.commande.totalDevise}"><f:convertNumber maxFractionDigits="2"/></h:outputText></td></tr>
+        </table>
+        <div class="signatures">
+            <div class="qr"><h:outputText value="#{impressionAchatBean.qrSvg(104)}" escape="false"/>Scannez pour vérifier ce bon de commande</div>
+            <div>Pour #{impressionAchatBean.societe.raisonSociale} – signature et cachet</div>
+        </div>
+    </h:panelGroup>
+    <h:outputScript rendered="#{impressionAchatBean.impressionAuto}">window.addEventListener('load', function () { window.print(); });</h:outputScript>
+</h:body>
+</f:view>
+</html>

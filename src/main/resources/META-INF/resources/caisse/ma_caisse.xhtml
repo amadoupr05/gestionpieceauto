@@ -1,0 +1,146 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Ma caisse</ui:define>
+
+<ui:define name="contenu">
+<h:form id="f">
+
+    <!-- ===================================================== CAISSE FERMÉE : OUVERTURE -->
+    <h:panelGroup rendered="#{empty maCaisseBean.session}" layout="block">
+        <h:panelGroup rendered="#{not empty maCaisseBean.derniereCloture}" layout="block" styleClass="bandeau-succes">
+            <i class="pi pi-check-circle"/> Caisse clôturée.
+            <h:outputLink value="#{request.contextPath}/impression/caisse.xhtml?id=#{maCaisseBean.derniereCloture.id}&amp;auto=1" target="_blank"
+                          styleClass="ui-button lien-bouton"><i class="pi pi-print"/> Imprimer le ticket Z</h:outputLink>
+        </h:panelGroup>
+
+        <p:panel header="Ouvrir ma caisse" styleClass="panneau-ouverture">
+            <h:panelGroup rendered="#{empty maCaisseBean.caissesDisponibles}" layout="block" styleClass="info-verrou">
+                Aucune caisse disponible. Créez une caisse (menu Caisse › Caisses) ou faites clôturer celle qui est ouverte.
+            </h:panelGroup>
+            <h:panelGroup rendered="#{not empty maCaisseBean.caissesDisponibles}" layout="block" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="caisse" value="Caisse"/>
+                    <p:selectOneMenu id="caisse" value="#{maCaisseBean.caisse}" converter="#{entiteConverter}" styleClass="plein">
+                        <f:selectItem itemLabel="— Choisir —" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{maCaisseBean.caissesDisponibles}" var="cs" itemLabel="#{cs.nom} (#{cs.magasin.nom})" itemValue="#{cs}"/>
+                    </p:selectOneMenu>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="fond" value="Fond de caisse (FCFA)"/>
+                    <p:inputNumber id="fond" value="#{maCaisseBean.fondInitial}" decimalPlaces="0" minValue="0" thousandSeparator=" " styleClass="plein"/>
+                </div>
+                <div class="champ" style="justify-content:flex-end">
+                    <p:commandButton value="Ouvrir la caisse" icon="pi pi-lock-open" action="#{maCaisseBean.ouvrir}" process="@form" update="@form"/>
+                </div>
+            </h:panelGroup>
+        </p:panel>
+    </h:panelGroup>
+
+    <!-- ===================================================== CAISSE OUVERTE -->
+    <h:panelGroup rendered="#{not empty maCaisseBean.session}" layout="block">
+        <div class="entete-document">
+            <h3><i class="pi pi-wallet"/> #{maCaisseBean.session.caisse.nom} – #{maCaisseBean.session.caisse.magasin.nom}</h3>
+            <span class="statut statut-VALIDE">OUVERTE</span>
+            <span>depuis le <h:outputText value="#{maCaisseBean.session.dateOuverture}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy à HH:mm"/></h:outputText>
+                – #{maCaisseBean.session.caissier.libelleAffichage}</span>
+            <p:commandButton icon="pi pi-refresh" title="Actualiser" styleClass="rounded-button ui-button-flat" action="#{maCaisseBean.charger}" process="@this" update="@form"/>
+        </div>
+
+        <div class="cartes">
+            <div class="carte"><div class="etiquette">Fond de caisse</div><div class="valeur"><h:outputText value="#{maCaisseBean.resume.fondInitial}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div></div>
+            <div class="carte"><div class="etiquette">Espèces encaissées</div><div class="valeur"><h:outputText value="#{maCaisseBean.resume.especes}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div></div>
+            <div class="carte"><div class="etiquette">Autres modes (Mobile Money, carte…)</div><div class="valeur"><h:outputText value="#{maCaisseBean.resume.autresModes}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div></div>
+            <div class="carte"><div class="etiquette">Dépenses / retraits / versements</div><div class="valeur"><h:outputText value="#{maCaisseBean.resume.depenses + maCaisseBean.resume.retraits + maCaisseBean.resume.versements}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div></div>
+            <div class="carte alerte"><div class="etiquette">Espèces attendues dans le tiroir</div><div class="valeur"><h:outputText value="#{maCaisseBean.resume.especesTheoriques}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div></div>
+        </div>
+
+        <div class="deux-colonnes">
+            <p:panel header="Encaissements par mode de paiement">
+                <p:dataTable value="#{maCaisseBean.resume.encaissements}" var="e" size="small" emptyMessage="Aucun encaissement pour le moment.">
+                    <p:column headerText="Mode">#{e.mode}</p:column>
+                    <p:column headerText="Nombre" styleClass="nombre">#{e.nombre}</p:column>
+                    <p:column headerText="Montant" styleClass="nombre"><h:outputText value="#{e.montant}"><f:convertNumber maxFractionDigits="0"/></h:outputText></p:column>
+                </p:dataTable>
+                <div class="solde-etat">Total encaissé : <strong><h:outputText value="#{maCaisseBean.resume.totalEncaisse}"><f:convertNumber maxFractionDigits="0"/></h:outputText> FCFA</strong></div>
+            </p:panel>
+
+            <p:panel header="Mouvements de caisse">
+                <div class="filtres">
+                    <p:selectOneMenu id="typeMvt" value="#{maCaisseBean.typeMouvement}">
+                        <f:selectItems value="#{maCaisseBean.typesMouvement}"/>
+                    </p:selectOneMenu>
+                    <p:inputNumber id="montantMvt" value="#{maCaisseBean.montantMouvement}" decimalPlaces="0" minValue="0" thousandSeparator=" "
+                                   placeholder="Montant" size="10"/>
+                    <p:inputText id="motifMvt" value="#{maCaisseBean.motifMouvement}" maxlength="255" placeholder="Motif (ex. transport, versement Ecobank)"/>
+                    <p:commandButton value="Ajouter" icon="pi pi-plus" action="#{maCaisseBean.ajouterMouvement}"
+                                     process="@this typeMvt montantMvt motifMvt" update="@form"/>
+                </div>
+                <p:dataTable value="#{maCaisseBean.resume.mouvements}" var="m" size="small" emptyMessage="Aucun mouvement." style="margin-top:.75rem">
+                    <p:column headerText="Heure"><h:outputText value="#{m.date_mouvement}"><f:convertDateTime type="both" pattern="HH:mm"/></h:outputText></p:column>
+                    <p:column headerText="Type">#{m.type}</p:column>
+                    <p:column headerText="Motif">#{m.motif}</p:column>
+                    <p:column headerText="Montant" styleClass="nombre"><h:outputText value="#{m.montant}"><f:convertNumber maxFractionDigits="0"/></h:outputText></p:column>
+                </p:dataTable>
+            </p:panel>
+        </div>
+
+        <p:panel header="Clôture : comptage des espèces" styleClass="panneau-lignes">
+            <div class="cloture">
+                <p:dataTable id="comptage" value="#{maCaisseBean.coupures}" var="c" size="small" styleClass="table-comptage">
+                    <p:column headerText="Coupure">#{c.nature} de <h:outputText value="#{c.valeur}"><f:convertNumber/></h:outputText> F</p:column>
+                    <p:column headerText="Nombre" style="width:8rem">
+                        <p:inputText value="#{c.quantite}" size="6" styleClass="plein">
+                            <p:ajax event="keyup" delay="300" process="@this" update="sousTotal :f:bilan"/>
+                        </p:inputText>
+                    </p:column>
+                    <p:column headerText="Total" styleClass="nombre" style="width:9rem">
+                        <h:outputText id="sousTotal" value="#{c.total}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                    </p:column>
+                </p:dataTable>
+                <p:outputPanel id="bilan" styleClass="totaux">
+                    <div><span>Espèces attendues</span><h:outputText value="#{maCaisseBean.resume.especesTheoriques}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+                    <div class="total-ttc"><span>Espèces comptées</span><h:outputText value="#{maCaisseBean.montantCompte}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+                    <div class="#{maCaisseBean.ecart lt 0 ? 'ecart-negatif' : (maCaisseBean.ecart gt 0 ? 'ecart-positif' : 'ecart-nul')}">
+                        <span>Écart</span><h:outputText value="#{maCaisseBean.ecart}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                    </div>
+                    <div class="boutons-cloture">
+                        <h:outputLink value="#{request.contextPath}/impression/caisse.xhtml?id=#{maCaisseBean.session.id}" target="_blank"
+                                      styleClass="ui-button ui-button-outlined lien-bouton"><i class="pi pi-print"/> État X (provisoire)</h:outputLink>
+                        <p:commandButton value="Clôturer la caisse" icon="pi pi-lock" styleClass="ui-button-danger"
+                                         action="#{maCaisseBean.cloturer}" process="@this comptage" update="@form">
+                            <p:confirm header="Clôture de caisse" icon="pi pi-exclamation-triangle"
+                                       message="Après la clôture, plus aucun encaissement ne sera possible sur cette session. Confirmer le montant compté ?"/>
+                        </p:commandButton>
+                    </div>
+                </p:outputPanel>
+            </div>
+        </p:panel>
+    </h:panelGroup>
+
+    <!-- ===================================================== HISTORIQUE -->
+    <p:panel header="Mes dernières sessions" styleClass="panneau-lignes">
+        <p:dataTable value="#{maCaisseBean.historique}" var="s" size="small" emptyMessage="Aucune session.">
+            <p:column headerText="Caisse">#{s.caisse.nom}</p:column>
+            <p:column headerText="Ouverture"><h:outputText value="#{s.dateOuverture}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Clôture"><h:outputText value="#{s.dateCloture}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Théorique" styleClass="nombre"><h:outputText value="#{s.montantTheorique}"><f:convertNumber maxFractionDigits="0"/></h:outputText></p:column>
+            <p:column headerText="Compté" styleClass="nombre"><h:outputText value="#{s.montantCompte}"><f:convertNumber maxFractionDigits="0"/></h:outputText></p:column>
+            <p:column headerText="Écart" styleClass="nombre"><h:outputText value="#{s.ecart}"><f:convertNumber maxFractionDigits="0"/></h:outputText></p:column>
+            <p:column headerText="Statut"><span class="statut statut-#{s.statut eq 'OUVERTE' ? 'VALIDE' : 'PAYE'}">#{s.statut}</span></p:column>
+            <p:column headerText="Ticket" style="text-align:center">
+                <h:outputLink value="#{request.contextPath}/impression/caisse.xhtml?id=#{s.id}" target="_blank" title="Imprimer">
+                    <i class="pi pi-print"/> #{s.statut eq 'CLOTUREE' ? 'Z' : 'X'}
+                </h:outputLink>
+            </p:column>
+        </p:dataTable>
+    </p:panel>
+
+    <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="420">
+        <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+        <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+    </p:confirmDialog>
+</h:form>
+</ui:define>
+</ui:composition>

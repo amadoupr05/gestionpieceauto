@@ -1,0 +1,122 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Lignes des documents de vente</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{ligneDocumentVenteBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{ligneDocumentVenteBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+                <f:facet name="right">
+                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{ligneDocumentVenteBean.nouveau}"
+                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+                </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{ligneDocumentVenteBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Document vente">#{ligne.documentVente.libelleAffichage}</p:column>
+            <p:column headerText="Article">#{ligne.article.libelleAffichage}</p:column>
+            <p:column headerText="Désignation" sortBy="#{ligne.designation}">#{ligne.designation}</p:column>
+            <p:column headerText="Quantité" sortBy="#{ligne.quantite}" styleClass="nombre">
+                <h:outputText value="#{ligne.quantite}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+            </p:column>
+            <p:column headerText="Prix unitaire HT" sortBy="#{ligne.prixUnitaireHt}" styleClass="nombre">
+                <h:outputText value="#{ligne.prixUnitaireHt}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
+            </p:column>
+            <p:column headerText="Remise (%)" sortBy="#{ligne.remisePct}" styleClass="nombre">
+                <h:outputText value="#{ligne.remisePct}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
+            </p:column>
+            <p:column headerText="Taxe">#{ligne.taxe.libelleAffichage}</p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
+                                 action="#{ligneDocumentVenteBean.editer(ligne)}" process="@this" update=":fd:champs"
+                                 oncomplete="PF('dlg').show()"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{ligneDocumentVenteBean.supprimer(ligne)}" process="@this" update="tbl">
+                    <p:confirm header="Confirmation" message="Supprimer cet enregistrement ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlg" widgetVar="dlg" header="Lignes des documents de vente" modal="true" width="820" responsive="true"
+              closeOnEscape="true" fitViewport="true">
+        <h:form id="fd">
+            <p:outputPanel id="champs" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="documentVente" value="Document vente"/>
+                    <p:autoComplete id="documentVente" value="#{ligneDocumentVenteBean.selection.documentVente}" completeMethod="#{ligneDocumentVenteBean.completerDocumentVente}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Document vente » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="article" value="Article"/>
+                    <p:autoComplete id="article" value="#{ligneDocumentVenteBean.selection.article}" completeMethod="#{ligneDocumentVenteBean.completerArticle}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Article » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="designation" value="Désignation"/>
+                    <p:inputText id="designation" value="#{ligneDocumentVenteBean.selection.designation}" maxlength="200" styleClass="plein" required="true" requiredMessage="Le champ « Désignation » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="quantite" value="Quantité"/>
+                    <p:inputNumber id="quantite" value="#{ligneDocumentVenteBean.selection.quantite}" decimalPlaces="3" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Quantité » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="prixUnitaireHt" value="Prix unitaire HT"/>
+                    <p:inputNumber id="prixUnitaireHt" value="#{ligneDocumentVenteBean.selection.prixUnitaireHt}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Prix unitaire HT » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="remisePct" value="Remise (%)"/>
+                    <p:inputNumber id="remisePct" value="#{ligneDocumentVenteBean.selection.remisePct}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Remise (%) » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="taxe" value="Taxe"/>
+                    <p:autoComplete id="taxe" value="#{ligneDocumentVenteBean.selection.taxe}" completeMethod="#{ligneDocumentVenteBean.completerTaxe}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="coutUnitaire" value="Cout unitaire"/>
+                    <p:inputNumber id="coutUnitaire" value="#{ligneDocumentVenteBean.selection.coutUnitaire}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Cout unitaire » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="depot" value="Dépôt"/>
+                    <p:autoComplete id="depot" value="#{ligneDocumentVenteBean.selection.depot}" completeMethod="#{ligneDocumentVenteBean.completerDepot}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Dépôt » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="remiseValideePar" value="Remise validée par"/>
+                    <p:autoComplete id="remiseValideePar" value="#{ligneDocumentVenteBean.selection.remiseValideePar}" completeMethod="#{ligneDocumentVenteBean.completerUtilisateur}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein"/>
+                </div>
+            </p:outputPanel>
+            <div class="boutons-dialogue">
+                <p:commandButton value="Annuler" icon="pi pi-times" type="button" styleClass="ui-button-secondary"
+                                 onclick="PF('dlg').hide()"/>
+                <p:commandButton value="Enregistrer" icon="pi pi-check" action="#{ligneDocumentVenteBean.enregistrer}"
+                                 process="@form" update="champs :f:tbl"
+                                 oncomplete="if (args &amp;&amp; args.succes) PF('dlg').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+</ui:define>
+</ui:composition>

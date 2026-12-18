@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:view locale="fr" contentType="text/html" encoding="UTF-8">
+<h:head>
+    <title>Ticket #{impressionVenteBean.document.numero}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <style>
+        /* Ticket pour imprimante thermique 80 mm (zone imprimable ≈ 72 mm). Pour du 58 mm : width 48mm. */
+        @page { size: 80mm auto; margin: 0; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #eef1f5; font-family: "Consolas", "Courier New", monospace; font-size: 12px; color: #000; }
+        .ticket { width: 72mm; margin: 10px auto; background: #fff; padding: 4mm 3mm; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+        .c { text-align: center; }
+        .g { font-weight: 700; }
+        .grand { font-size: 15px; }
+        .logo { max-width: 40mm; max-height: 18mm; object-fit: contain; display: block; margin: 0 auto 2mm; filter: grayscale(100%); }
+        .sep { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+        .ligne { display: flex; justify-content: space-between; gap: 2mm; }
+        .ligne span:last-child { text-align: right; white-space: nowrap; }
+        .article { margin: 1mm 0; }
+        .article .detail { display: flex; justify-content: space-between; padding-left: 3mm; }
+        .total { font-size: 15px; font-weight: 700; }
+        .petit { font-size: 10px; }
+        .qr-ticket { text-align: center; margin: 2mm 0 1mm; }
+        .qr-ticket svg { width: 30mm; height: 30mm; }
+        .actions { text-align: center; margin: 10px; font-family: Arial, sans-serif; }
+        .actions button { padding: 8px 16px; font-size: 14px; border: 0; border-radius: 6px; background: #1f4e79; color: #fff; cursor: pointer; }
+        @media print { body { background: #fff; } .ticket { margin: 0; box-shadow: none; } .actions { display: none; } }
+    </style>
+</h:head>
+<h:body>
+    <div class="actions"><button type="button" onclick="window.print()">Imprimer le ticket</button></div>
+
+    <h:panelGroup rendered="#{empty impressionVenteBean.document}" layout="block" styleClass="ticket c">Document introuvable.</h:panelGroup>
+
+    <h:panelGroup rendered="#{not empty impressionVenteBean.document}" layout="block" styleClass="ticket">
+        <h:panelGroup rendered="#{not empty impressionVenteBean.societe.logo}">
+            <img class="logo" src="#{request.contextPath}/fichiers/images/#{impressionVenteBean.societe.logo}" alt=""/>
+        </h:panelGroup>
+        <div class="c g grand">#{impressionVenteBean.societe.raisonSociale}</div>
+        <div class="c">#{impressionVenteBean.document.magasin.nom}</div>
+        <div class="c petit">#{impressionVenteBean.document.magasin.commune} #{impressionVenteBean.document.magasin.ville}</div>
+        <div class="c petit">Tél. #{impressionVenteBean.document.magasin.telephone}</div>
+        <div class="c petit">NCC #{impressionVenteBean.societe.ncc}#{empty impressionVenteBean.societe.rccm ? '' : ' – RCCM '.concat(impressionVenteBean.societe.rccm)}</div>
+        <hr class="sep"/>
+        <div class="c g">#{impressionVenteBean.titre}</div>
+        <div class="ligne"><span>N°</span><span>#{impressionVenteBean.document.numero}</span></div>
+        <div class="ligne"><span>Date</span><span><h:outputText value="#{impressionVenteBean.document.dateDocument}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></span></div>
+        <div class="ligne"><span>Vendeur</span><span>#{impressionVenteBean.document.vendeur.nom}</span></div>
+        <div class="ligne"><span>Client</span><span>#{empty impressionVenteBean.document.client ? 'Comptoir' : impressionVenteBean.document.client.nom}</span></div>
+        <h:panelGroup rendered="#{not empty impressionVenteBean.document.vehiculeClient}">
+            <div class="ligne"><span>Véhicule</span><span>#{impressionVenteBean.document.vehiculeClient.immatriculation}</span></div>
+        </h:panelGroup>
+        <hr class="sep"/>
+        <ui:repeat value="#{impressionVenteBean.lignes}" var="l">
+            <div class="article">
+                <div>#{l.designation}</div>
+                <div class="detail">
+                    <span><h:outputText value="#{l.quantite}"><f:convertNumber maxFractionDigits="3"/></h:outputText> x <h:outputText value="#{l.prixUnitaireHt}"><f:convertNumber maxFractionDigits="0"/></h:outputText>#{l.remisePct gt 0 ? ' -'.concat(l.remisePct.stripTrailingZeros().toPlainString()).concat('%') : ''}</span>
+                    <span><h:outputText value="#{impressionVenteBean.montant(l)}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span>
+                </div>
+            </div>
+        </ui:repeat>
+        <hr class="sep"/>
+        <div class="ligne"><span>Total HT</span><span><h:outputText value="#{impressionVenteBean.document.totalHt}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <h:panelGroup rendered="#{impressionVenteBean.document.totalRemise gt 0}">
+            <div class="ligne"><span>dont remises</span><span><h:outputText value="#{impressionVenteBean.document.totalRemise}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        </h:panelGroup>
+        <div class="ligne"><span>TVA</span><span><h:outputText value="#{impressionVenteBean.document.totalTva}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        <div class="ligne total"><span>TOTAL TTC</span><span><h:outputText value="#{impressionVenteBean.document.totalTtc}"><f:convertNumber maxFractionDigits="0"/></h:outputText> F</span></div>
+        <hr class="sep"/>
+        <ui:repeat value="#{impressionVenteBean.reglements}" var="r">
+            <div class="ligne"><span>#{r.reglement.modePaiement.libelle}</span><span><h:outputText value="#{r.montant}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+            <h:panelGroup rendered="#{not empty r.reglement.referenceTransaction}"><div class="petit">Réf. #{r.reglement.referenceTransaction}</div></h:panelGroup>
+        </ui:repeat>
+        <h:panelGroup rendered="#{not empty impressionVenteBean.recu}">
+            <div class="ligne"><span>Espèces reçues</span><span><h:outputText value="#{impressionVenteBean.recu}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+            <div class="ligne g"><span>Monnaie rendue</span><span><h:outputText value="#{impressionVenteBean.rendu}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        </h:panelGroup>
+        <h:panelGroup rendered="#{impressionVenteBean.resteDu gt 0}">
+            <div class="ligne g"><span>Reste à payer</span><span><h:outputText value="#{impressionVenteBean.resteDu}"><f:convertNumber maxFractionDigits="0"/></h:outputText></span></div>
+        </h:panelGroup>
+        <hr class="sep"/>
+        <div class="qr-ticket"><h:outputText value="#{impressionVenteBean.qrSvg(113)}" escape="false"/></div>
+        <div class="c petit">Scannez pour vérifier ce ticket</div>
+        <div class="c petit">Conservez ce ticket : il est demandé pour tout retour ou garantie.</div>
+        <div class="c g">Merci de votre visite !</div>
+    </h:panelGroup>
+
+    <h:outputScript rendered="#{impressionVenteBean.impressionAuto}">window.addEventListener('load', function () { window.print(); });</h:outputScript>
+</h:body>
+</f:view>
+</html>

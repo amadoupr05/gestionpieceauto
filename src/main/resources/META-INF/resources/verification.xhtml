@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core">
+<f:view locale="fr" contentType="text/html" encoding="UTF-8">
+<h:head>
+    <title>Vérification de document</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex"/>
+    <style>
+        body { margin: 0; min-height: 100vh; background: #eef1f5; font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #1f2937;
+               display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+        .carte { background: #fff; width: min(440px, 100%); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); overflow: hidden; }
+        .bandeau { padding: 22px 20px; text-align: center; color: #fff; }
+        .ok { background: #15803d; } .ko { background: #b91c1c; }
+        .bandeau .icone { font-size: 44px; line-height: 1; }
+        .bandeau h1 { margin: 8px 0 0; font-size: 20px; }
+        .corps { padding: 18px 20px 22px; }
+        .corps p { margin: 0 0 12px; line-height: 1.45; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 8px 0; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        td:first-child { color: #6b7280; width: 42%; }
+        td:last-child { font-weight: 600; text-align: right; }
+        .societe { text-align: center; color: #6b7280; font-size: 13px; margin-top: 14px; }
+    </style>
+</h:head>
+<h:body>
+    <div class="carte">
+        <h:panelGroup rendered="#{verificationBean.authentique}" layout="block">
+            <div class="bandeau ok"><div class="icone">&#10004;</div><h1>Document authentique</h1></div>
+            <div class="corps">
+                <p>Ce document a bien été émis par <strong>#{verificationBean.societe.raisonSociale}</strong> et son montant n'a pas été modifié.
+                   Comparez les informations ci-dessous avec le document papier.</p>
+                <table>
+                    <tr><td>Type</td><td>#{verificationBean.typeDocument}</td></tr>
+                    <tr><td>Numéro</td><td>#{verificationBean.numero}</td></tr>
+                    <tr><td>Date</td><td><h:outputText value="#{verificationBean.date}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy"/></h:outputText></td></tr>
+                    <tr><td>Montant</td><td><h:outputText value="#{verificationBean.montant}"/> #{verificationBean.devise}</td></tr>
+                    <tr><td>Client / fournisseur</td><td>#{verificationBean.tiers}</td></tr>
+                    <tr><td>Statut actuel</td><td>#{verificationBean.statut}</td></tr>
+                </table>
+            </div>
+        </h:panelGroup>
+        <h:panelGroup rendered="#{not verificationBean.authentique}" layout="block">
+            <div class="bandeau ko"><div class="icone">&#10008;</div><h1>Document non vérifié</h1></div>
+            <div class="corps">
+                <p>Ce QR code ne correspond à aucun document valide. Le document a peut-être été <strong>modifié depuis son impression</strong>
+                   (montant ou numéro), ou il n'est pas authentique.</p>
+                <p>En cas de doute, contactez directement le magasin émetteur avant tout paiement.</p>
+            </div>
+        </h:panelGroup>
+        <div class="societe corps">#{verificationBean.societe.raisonSociale} – #{verificationBean.societe.telephone}</div>
+    </div>
+</h:body>
+</f:view>
+</html>

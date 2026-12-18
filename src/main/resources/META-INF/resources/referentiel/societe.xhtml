@@ -1,0 +1,124 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Sociétés</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{societeBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{societeBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+                <f:facet name="right">
+                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{societeBean.nouveau}"
+                                     process="@this" update=":fd:champs :fu" oncomplete="PF('dlg').show()"/>
+                </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{societeBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Logo" style="width:5rem;text-align:center">
+                <h:panelGroup rendered="#{not empty ligne.logo}"><img src="#{request.contextPath}/fichiers/images/#{ligne.logo}" class="vignette" alt=""/></h:panelGroup>
+            </p:column>
+            <p:column headerText="Raison sociale" sortBy="#{ligne.raisonSociale}">#{ligne.raisonSociale}</p:column>
+            <p:column headerText="NCC" sortBy="#{ligne.ncc}">#{ligne.ncc}</p:column>
+            <p:column headerText="RCCM" sortBy="#{ligne.rccm}">#{ligne.rccm}</p:column>
+            <p:column headerText="Régime fiscal" sortBy="#{ligne.regimeFiscal}">#{ligne.regimeFiscal}</p:column>
+            <p:column headerText="Adresse" sortBy="#{ligne.adresse}">#{ligne.adresse}</p:column>
+            <p:column headerText="Téléphone" sortBy="#{ligne.telephone}">#{ligne.telephone}</p:column>
+            <p:column headerText="E-mail" sortBy="#{ligne.email}">#{ligne.email}</p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
+                                 action="#{societeBean.editer(ligne)}" process="@this" update=":fd:champs :fu"
+                                 oncomplete="PF('dlg').show()"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{societeBean.supprimer(ligne)}" process="@this" update="tbl">
+                    <p:confirm header="Confirmation" message="Supprimer cet enregistrement ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlg" widgetVar="dlg" header="Sociétés" modal="true" width="820" responsive="true"
+              closeOnEscape="true" fitViewport="true">
+        <h:form id="fu" enctype="multipart/form-data">
+            <div class="grille-champs bloc-image">
+                <div class="champ large">
+                    <p:outputLabel value="Logo"/>
+                    <div class="zone-image">
+                        <h:panelGroup rendered="#{not empty societeBean.selection.logo}"><img src="#{request.contextPath}/fichiers/images/#{societeBean.selection.logo}" class="apercu" alt="Logo"/></h:panelGroup>
+                        <h:panelGroup rendered="#{empty societeBean.selection.logo}" styleClass="sans-image"><i class="pi pi-image"/> Aucune image</h:panelGroup>
+                        <div class="actions-image">
+                            <p:fileUpload mode="advanced" auto="true" label="Choisir une image" chooseIcon="pi pi-upload"
+                                          listener="#{societeBean.televerserLogo}" update="@form"
+                                          accept=".png,.jpg,.jpeg,.gif" allowTypes="/(\.|\/)(png|jpe?g|gif)$/" sizeLimit="2097152"
+                                          invalidFileMessage="Formats acceptés : PNG, JPG, GIF." invalidSizeMessage="Taille maximale : 2 Mo."/>
+                            <p:commandButton value="Retirer" icon="pi pi-times" action="#{societeBean.retirerLogo}" process="@this" update="@form"
+                                             rendered="#{not empty societeBean.selection.logo}" styleClass="ui-button-flat ui-button-danger"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </h:form>
+        <h:form id="fd">
+            <p:outputPanel id="champs" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="raisonSociale" value="Raison sociale"/>
+                    <p:inputText id="raisonSociale" value="#{societeBean.selection.raisonSociale}" maxlength="150" styleClass="plein" required="true" requiredMessage="Le champ « Raison sociale » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="ncc" value="NCC"/>
+                    <p:inputText id="ncc" value="#{societeBean.selection.ncc}" maxlength="20" styleClass="plein" required="true" requiredMessage="Le champ « NCC » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="rccm" value="RCCM"/>
+                    <p:inputText id="rccm" value="#{societeBean.selection.rccm}" maxlength="30" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="regimeFiscal" value="Régime fiscal"/>
+                    <p:selectOneMenu id="regimeFiscal" value="#{societeBean.selection.regimeFiscal}" styleClass="plein" required="true" requiredMessage="Le champ « Régime fiscal » est obligatoire.">
+                    <f:selectItems value="#{societeBean.valeursRegimeFiscal}"/>
+                </p:selectOneMenu>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="adresse" value="Adresse"/>
+                    <p:inputText id="adresse" value="#{societeBean.selection.adresse}" maxlength="255" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="telephone" value="Téléphone"/>
+                    <p:inputText id="telephone" value="#{societeBean.selection.telephone}" maxlength="20" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="email" value="E-mail"/>
+                    <p:inputText id="email" value="#{societeBean.selection.email}" maxlength="120" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="deviseDefaut" value="Devise défaut"/>
+                    <p:autoComplete id="deviseDefaut" value="#{societeBean.selection.deviseDefaut}" completeMethod="#{societeBean.completerDevise}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Devise défaut » est obligatoire."/>
+                </div>
+            </p:outputPanel>
+            <div class="boutons-dialogue">
+                <p:commandButton value="Annuler" icon="pi pi-times" type="button" styleClass="ui-button-secondary"
+                                 onclick="PF('dlg').hide()"/>
+                <p:commandButton value="Enregistrer" icon="pi pi-check" action="#{societeBean.enregistrer}"
+                                 process="@form" update="champs :f:tbl"
+                                 oncomplete="if (args &amp;&amp; args.succes) PF('dlg').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+</ui:define>
+</ui:composition>

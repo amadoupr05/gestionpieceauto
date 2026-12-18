@@ -1,0 +1,148 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Articles</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{articleBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{articleBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+                <f:facet name="right">
+                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{articleBean.nouveau}"
+                                     process="@this" update=":fd:champs :fu" oncomplete="PF('dlg').show()"/>
+                </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{articleBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Photo" style="width:5rem;text-align:center">
+                <h:panelGroup rendered="#{not empty ligne.photo}"><img src="#{request.contextPath}/fichiers/images/#{ligne.photo}" class="vignette" alt=""/></h:panelGroup>
+            </p:column>
+            <p:column headerText="Référence interne" sortBy="#{ligne.referenceInterne}">#{ligne.referenceInterne}</p:column>
+            <p:column headerText="Désignation" sortBy="#{ligne.designation}">#{ligne.designation}</p:column>
+            <p:column headerText="Famille">#{ligne.famille.libelleAffichage}</p:column>
+            <p:column headerText="Marque pièce">#{ligne.marquePiece.libelleAffichage}</p:column>
+            <p:column headerText="État" sortBy="#{ligne.etat}">#{ligne.etat}</p:column>
+            <p:column headerText="Unité" sortBy="#{ligne.unite}">#{ligne.unite}</p:column>
+            <p:column headerText="Code barre" sortBy="#{ligne.codeBarre}">#{ligne.codeBarre}</p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
+                                 action="#{articleBean.editer(ligne)}" process="@this" update=":fd:champs :fu"
+                                 oncomplete="PF('dlg').show()"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{articleBean.supprimer(ligne)}" process="@this" update="tbl">
+                    <p:confirm header="Confirmation" message="Supprimer cet enregistrement ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlg" widgetVar="dlg" header="Articles" modal="true" width="820" responsive="true"
+              closeOnEscape="true" fitViewport="true">
+        <h:form id="fu" enctype="multipart/form-data">
+            <div class="grille-champs bloc-image">
+                <div class="champ large">
+                    <p:outputLabel value="Photo"/>
+                    <div class="zone-image">
+                        <h:panelGroup rendered="#{not empty articleBean.selection.photo}"><img src="#{request.contextPath}/fichiers/images/#{articleBean.selection.photo}" class="apercu" alt="Photo"/></h:panelGroup>
+                        <h:panelGroup rendered="#{empty articleBean.selection.photo}" styleClass="sans-image"><i class="pi pi-image"/> Aucune image</h:panelGroup>
+                        <div class="actions-image">
+                            <p:fileUpload mode="advanced" auto="true" label="Choisir une image" chooseIcon="pi pi-upload"
+                                          listener="#{articleBean.televerserPhoto}" update="@form"
+                                          accept=".png,.jpg,.jpeg,.gif" allowTypes="/(\.|\/)(png|jpe?g|gif)$/" sizeLimit="2097152"
+                                          invalidFileMessage="Formats acceptés : PNG, JPG, GIF." invalidSizeMessage="Taille maximale : 2 Mo."/>
+                            <p:commandButton value="Retirer" icon="pi pi-times" action="#{articleBean.retirerPhoto}" process="@this" update="@form"
+                                             rendered="#{not empty articleBean.selection.photo}" styleClass="ui-button-flat ui-button-danger"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </h:form>
+        <h:form id="fd">
+            <p:outputPanel id="champs" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="referenceInterne" value="Référence interne"/>
+                    <p:inputText id="referenceInterne" value="#{articleBean.selection.referenceInterne}" maxlength="30" styleClass="plein" required="true" requiredMessage="Le champ « Référence interne » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="designation" value="Désignation"/>
+                    <p:inputText id="designation" value="#{articleBean.selection.designation}" maxlength="200" styleClass="plein" required="true" requiredMessage="Le champ « Désignation » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="famille" value="Famille"/>
+                    <p:autoComplete id="famille" value="#{articleBean.selection.famille}" completeMethod="#{articleBean.completerFamille}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Famille » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="marquePiece" value="Marque pièce"/>
+                    <p:autoComplete id="marquePiece" value="#{articleBean.selection.marquePiece}" completeMethod="#{articleBean.completerMarquePiece}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="etat" value="État"/>
+                    <p:selectOneMenu id="etat" value="#{articleBean.selection.etat}" styleClass="plein" required="true" requiredMessage="Le champ « État » est obligatoire.">
+                    <f:selectItems value="#{articleBean.valeursEtat}"/>
+                </p:selectOneMenu>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="unite" value="Unité"/>
+                    <p:inputText id="unite" value="#{articleBean.selection.unite}" maxlength="10" styleClass="plein" required="true" requiredMessage="Le champ « Unité » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="codeBarre" value="Code barre"/>
+                    <p:inputText id="codeBarre" value="#{articleBean.selection.codeBarre}" maxlength="50" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="prixPlancher" value="Prix plancher"/>
+                    <p:inputNumber id="prixPlancher" value="#{articleBean.selection.prixPlancher}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="taxe" value="Taxe"/>
+                    <p:autoComplete id="taxe" value="#{articleBean.selection.taxe}" completeMethod="#{articleBean.completerTaxe}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="poidsKg" value="Poids (kg)"/>
+                    <p:inputNumber id="poidsKg" value="#{articleBean.selection.poidsKg}" decimalPlaces="3" thousandSeparator=" " decimalSeparator="," styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="garantieMois" value="Garantie (mois)"/>
+                    <p:inputText id="garantieMois" value="#{articleBean.selection.garantieMois}" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="suiviSerie" value="Suivi série"/>
+                    <p:selectBooleanCheckbox id="suiviSerie" value="#{articleBean.selection.suiviSerie}"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="actif" value="Actif"/>
+                    <p:selectBooleanCheckbox id="actif" value="#{articleBean.selection.actif}"/>
+                </div>
+            </p:outputPanel>
+            <div class="boutons-dialogue">
+                <p:commandButton value="Annuler" icon="pi pi-times" type="button" styleClass="ui-button-secondary"
+                                 onclick="PF('dlg').hide()"/>
+                <p:commandButton value="Enregistrer" icon="pi pi-check" action="#{articleBean.enregistrer}"
+                                 process="@form" update="champs :f:tbl"
+                                 oncomplete="if (args &amp;&amp; args.succes) PF('dlg').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+</ui:define>
+</ui:composition>

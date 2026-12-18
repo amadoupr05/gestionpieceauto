@@ -1,0 +1,68 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Balance âgée des créances clients</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <div class="entete-impression">
+            <strong>#{etatCreancesBean.raisonSociale}</strong> – Balance âgée des créances clients<br/>
+            Édité le <h:outputText value="#{etatCreancesBean.editeLe}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+        </div>
+        <p:toolbar styleClass="barre no-print">
+            <f:facet name="left">
+                <div class="filtres">
+                    <span>Situation à la date du jour</span>
+                    <p:commandButton value="Actualiser" icon="pi pi-refresh" action="#{etatCreancesBean.actualiser}" process="@form" update="@form"/>
+                </div>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Imprimer" icon="pi pi-print" type="button" onclick="window.print()" styleClass="ui-button-secondary"/>
+                <p:commandButton value="Export CSV" icon="pi pi-file-excel" ajax="false" styleClass="ui-button-secondary" style="margin-left:.5rem">
+                    <p:dataExporter type="csv" target="tbl" fileName="creances"/>
+                </p:commandButton>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" value="#{etatCreancesBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
+                     emptyMessage="Aucune donnée pour ces critères.">
+                <p:column headerText="Code">
+                    #{r.code}
+                </p:column>
+                <p:column headerText="Client">
+                    #{r.nom}
+                </p:column>
+                <p:column headerText="Factures" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCreancesBean.total('nb_factures')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.nb_factures}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Non échu" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCreancesBean.total('non_echu')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.non_echu}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="1–30 j" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCreancesBean.total('j1_30')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.j1_30}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="31–60 j" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCreancesBean.total('j31_60')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.j31_60}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="61–90 j" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCreancesBean.total('j61_90')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.j61_90}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="+ 90 j" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCreancesBean.total('plus_90')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.plus_90}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Total dû" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatCreancesBean.total('total')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.total}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+        </p:dataTable>
+
+    </h:form>
+</ui:define>
+</ui:composition>

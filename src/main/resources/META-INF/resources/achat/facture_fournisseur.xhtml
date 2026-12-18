@@ -1,0 +1,106 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Factures fournisseurs</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{factureFournisseurBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{factureFournisseurBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+                <f:facet name="right">
+                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{factureFournisseurBean.nouveau}"
+                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+                </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{factureFournisseurBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Fournisseur">#{ligne.fournisseur.libelleAffichage}</p:column>
+            <p:column headerText="Numéro fournisseur" sortBy="#{ligne.numeroFournisseur}">#{ligne.numeroFournisseur}</p:column>
+            <p:column headerText="Date facture" sortBy="#{ligne.dateFacture}">
+                <h:outputText value="#{ligne.dateFacture}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Date échéance" sortBy="#{ligne.dateEcheance}">
+                <h:outputText value="#{ligne.dateEcheance}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
+            </p:column>
+            <p:column headerText="Montant devise" sortBy="#{ligne.montantDevise}" styleClass="nombre">
+                <h:outputText value="#{ligne.montantDevise}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
+            </p:column>
+            <p:column headerText="Montant FCFA" sortBy="#{ligne.montantXof}" styleClass="nombre">
+                <h:outputText value="#{ligne.montantXof}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
+            </p:column>
+            <p:column headerText="Statut" sortBy="#{ligne.statut}">#{ligne.statut}</p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
+                                 action="#{factureFournisseurBean.editer(ligne)}" process="@this" update=":fd:champs"
+                                 oncomplete="PF('dlg').show()"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{factureFournisseurBean.supprimer(ligne)}" process="@this" update="tbl">
+                    <p:confirm header="Confirmation" message="Supprimer cet enregistrement ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlg" widgetVar="dlg" header="Factures fournisseurs" modal="true" width="820" responsive="true"
+              closeOnEscape="true" fitViewport="true">
+        <h:form id="fd">
+            <p:outputPanel id="champs" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="fournisseur" value="Fournisseur"/>
+                    <p:autoComplete id="fournisseur" value="#{factureFournisseurBean.selection.fournisseur}" completeMethod="#{factureFournisseurBean.completerFournisseur}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Fournisseur » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="numeroFournisseur" value="Numéro fournisseur"/>
+                    <p:inputText id="numeroFournisseur" value="#{factureFournisseurBean.selection.numeroFournisseur}" maxlength="40" styleClass="plein" required="true" requiredMessage="Le champ « Numéro fournisseur » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateFacture" value="Date facture"/>
+                    <p:datePicker id="dateFacture" value="#{factureFournisseurBean.selection.dateFacture}" pattern="dd/MM/yyyy" showIcon="true" styleClass="plein" required="true" requiredMessage="Le champ « Date facture » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="dateEcheance" value="Date échéance"/>
+                    <p:datePicker id="dateEcheance" value="#{factureFournisseurBean.selection.dateEcheance}" pattern="dd/MM/yyyy" showIcon="true" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="montantDevise" value="Montant devise"/>
+                    <p:inputNumber id="montantDevise" value="#{factureFournisseurBean.selection.montantDevise}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Montant devise » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="montantXof" value="Montant FCFA"/>
+                    <p:inputNumber id="montantXof" value="#{factureFournisseurBean.selection.montantXof}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Montant FCFA » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="statut" value="Statut"/>
+                    <p:selectOneMenu id="statut" value="#{factureFournisseurBean.selection.statut}" styleClass="plein" required="true" requiredMessage="Le champ « Statut » est obligatoire.">
+                    <f:selectItems value="#{factureFournisseurBean.valeursStatut}"/>
+                </p:selectOneMenu>
+                </div>
+            </p:outputPanel>
+            <div class="boutons-dialogue">
+                <p:commandButton value="Annuler" icon="pi pi-times" type="button" styleClass="ui-button-secondary"
+                                 onclick="PF('dlg').hide()"/>
+                <p:commandButton value="Enregistrer" icon="pi pi-check" action="#{factureFournisseurBean.enregistrer}"
+                                 process="@form" update="champs :f:tbl"
+                                 oncomplete="if (args &amp;&amp; args.succes) PF('dlg').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+</ui:define>
+</ui:composition>

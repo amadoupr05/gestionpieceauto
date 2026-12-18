@@ -1,0 +1,71 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Stock valorisé</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <div class="entete-impression">
+            <strong>#{etatStockBean.raisonSociale}</strong> – Stock valorisé<br/>
+            Édité le <h:outputText value="#{etatStockBean.editeLe}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+        </div>
+        <p:toolbar styleClass="barre no-print">
+            <f:facet name="left">
+                <div class="filtres">
+                    <p:outputLabel for="depot" value="Dépôt"/>
+                    <p:autoComplete id="depot" value="#{etatStockBean.depot}" completeMethod="#{etatStockBean.completerDepot}" var="o"
+                                    itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" placeholder="Tous" size="18"/>
+                    <p:selectBooleanCheckbox id="alertes" value="#{etatStockBean.seulementAlertes}" itemLabel="Seulement les articles sous le minimum"/>
+                    <p:commandButton value="Actualiser" icon="pi pi-refresh" action="#{etatStockBean.actualiser}" process="@form" update="@form"/>
+                </div>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Imprimer" icon="pi pi-print" type="button" onclick="window.print()" styleClass="ui-button-secondary"/>
+                <p:commandButton value="Export CSV" icon="pi pi-file-excel" ajax="false" styleClass="ui-button-secondary" style="margin-left:.5rem">
+                    <p:dataExporter type="csv" target="tbl" fileName="stock"/>
+                </p:commandButton>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" value="#{etatStockBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
+                     emptyMessage="Aucune donnée pour ces critères.">
+                <p:column headerText="Référence">
+                    #{r.reference_interne}
+                </p:column>
+                <p:column headerText="Désignation">
+                    #{r.designation}
+                </p:column>
+                <p:column headerText="Famille">
+                    #{r.famille}
+                </p:column>
+                <p:column headerText="Dépôt">
+                    #{r.depot}
+                </p:column>
+                <p:column headerText="Quantité" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatStockBean.total('quantite')}"><f:convertNumber maxFractionDigits="3"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.quantite}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column headerText="Réservé" styleClass="nombre">
+                    <h:outputText value="#{r.reservee}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column headerText="Disponible" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatStockBean.total('disponible')}"><f:convertNumber maxFractionDigits="3"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.disponible}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column headerText="Stock min." styleClass="nombre">
+                    <h:outputText value="#{r.stock_min}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
+                </p:column>
+                <p:column headerText="CUMP" styleClass="nombre">
+                    <h:outputText value="#{r.cump}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Valeur (FCFA)" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatStockBean.total('valeur_stock')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.valeur_stock}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+        </p:dataTable>
+
+    </h:form>
+</ui:define>
+</ui:composition>

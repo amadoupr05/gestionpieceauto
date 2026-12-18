@@ -1,0 +1,82 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Journal des ventes</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <div class="entete-impression">
+            <strong>#{etatVentesBean.raisonSociale}</strong> – Journal des ventes<br/>
+            Période du <h:outputText value="#{etatVentesBean.du}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText> au <h:outputText value="#{etatVentesBean.au}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText> – Édité le <h:outputText value="#{etatVentesBean.editeLe}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+        </div>
+        <p:toolbar styleClass="barre no-print">
+            <f:facet name="left">
+                <div class="filtres">
+                    <p:outputLabel for="du" value="Du"/>
+                    <p:datePicker id="du" value="#{etatVentesBean.du}" pattern="dd/MM/yyyy" showIcon="true" size="10"/>
+                    <p:outputLabel for="au" value="au"/>
+                    <p:datePicker id="au" value="#{etatVentesBean.au}" pattern="dd/MM/yyyy" showIcon="true" size="10"/>
+                    <p:outputLabel for="magasin" value="Magasin"/>
+                    <p:autoComplete id="magasin" value="#{etatVentesBean.magasin}" completeMethod="#{etatVentesBean.completerMagasin}" var="o"
+                                    itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                    forceSelection="true" dropdown="true" placeholder="Tous" size="18"/>
+                    <p:commandButton value="Actualiser" icon="pi pi-refresh" action="#{etatVentesBean.actualiser}" process="@form" update="@form"/>
+                </div>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Imprimer" icon="pi pi-print" type="button" onclick="window.print()" styleClass="ui-button-secondary"/>
+                <p:commandButton value="Export CSV" icon="pi pi-file-excel" ajax="false" styleClass="ui-button-secondary" style="margin-left:.5rem">
+                    <p:dataExporter type="csv" target="tbl" fileName="ventes"/>
+                </p:commandButton>
+            </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" value="#{etatVentesBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
+                     emptyMessage="Aucune donnée pour ces critères.">
+                <p:column headerText="Date">
+                    <h:outputText value="#{r.date_document}"><f:convertDateTime type="both" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
+                </p:column>
+                <p:column headerText="Type">
+                    #{r.type}
+                </p:column>
+                <p:column headerText="N°">
+                    #{r.numero}
+                </p:column>
+                <p:column headerText="Client">
+                    #{r.client}
+                </p:column>
+                <p:column headerText="Magasin">
+                    #{r.magasin}
+                </p:column>
+                <p:column headerText="Vendeur">
+                    #{r.vendeur}
+                </p:column>
+                <p:column headerText="Total HT" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatVentesBean.total('total_ht')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.total_ht}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="TVA" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatVentesBean.total('total_tva')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.total_tva}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Total TTC" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatVentesBean.total('total_ttc')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.total_ttc}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Réglé" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatVentesBean.total('montant_regle')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.montant_regle}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Reste dû" styleClass="nombre">
+                    <f:facet name="footer"><h:outputText value="#{etatVentesBean.total('reste_du')}"><f:convertNumber maxFractionDigits="0"/></h:outputText></f:facet>
+                    <h:outputText value="#{r.reste_du}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Statut">
+                    #{r.statut}
+                </p:column>
+        </p:dataTable>
+
+    </h:form>
+</ui:define>
+</ui:composition>

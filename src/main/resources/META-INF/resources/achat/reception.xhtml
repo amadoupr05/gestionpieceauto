@@ -1,0 +1,149 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Réceptions fournisseurs</ui:define>
+
+<ui:define name="contenu">
+<h:form id="f">
+<p:outputPanel id="zone">
+
+    <!-- ===================================================== LISTE -->
+    <h:panelGroup rendered="#{not receptionSaisieBean.enEdition}" layout="block">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left"><i class="pi pi-search"/>
+                    <p:inputText value="#{receptionSaisieBean.recherche}" placeholder="N°, statut…">
+                        <p:ajax event="keyup" delay="400" listener="#{receptionSaisieBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+            <f:facet name="right">
+                <p:commandButton value="Nouvelle réception" icon="pi pi-plus" action="#{receptionSaisieBean.nouvelleReception}" process="@this" update=":f:zone"/>
+            </f:facet>
+        </p:toolbar>
+        <p:dataTable id="tbl" value="#{receptionSaisieBean.modele}" var="r" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+                     paginatorPosition="bottom" size="small" stripedRows="true" emptyMessage="Aucune réception.">
+            <p:column headerText="Numéro" sortBy="#{r.numero}">#{r.numero}</p:column>
+            <p:column headerText="Date" sortBy="#{r.dateReception}"><h:outputText value="#{r.dateReception}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
+            <p:column headerText="Commande">#{r.commandeAchat.numero}</p:column>
+            <p:column headerText="Fournisseur">#{r.commandeAchat.fournisseur.nom}</p:column>
+            <p:column headerText="Dépôt">#{r.depot.nom}</p:column>
+            <p:column headerText="Reçu par">#{r.recuPar.nom}</p:column>
+            <p:column headerText="Statut" sortBy="#{r.statut}"><span class="statut statut-#{r.statut eq 'VALIDEE' ? 'RECUE' : 'BROUILLON'}">#{r.statut}</span></p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat" action="#{receptionSaisieBean.ouvrir(r)}" process="@this" update=":f:zone"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger" action="#{receptionSaisieBean.supprimer(r)}"
+                                 process="@this" update="tbl" rendered="#{r.statut eq 'BROUILLON'}">
+                    <p:confirm header="Confirmation" message="Supprimer cette réception (brouillon) ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+    </h:panelGroup>
+
+    <!-- ===================================================== RÉCEPTION : EN-TÊTE + LIGNES -->
+    <h:panelGroup rendered="#{receptionSaisieBean.enEdition}" layout="block">
+        <div class="entete-document">
+            <p:commandButton value="Retour à la liste" icon="pi pi-arrow-left" styleClass="ui-button-secondary ui-button-flat" action="#{receptionSaisieBean.fermer}" process="@this" update=":f:zone"/>
+            <h3>Réception #{empty receptionSaisieBean.reception.numero ? '(nouvelle – numéro attribué à l’enregistrement)' : receptionSaisieBean.reception.numero}</h3>
+            <span class="statut statut-#{receptionSaisieBean.reception.statut eq 'VALIDEE' ? 'RECUE' : 'BROUILLON'}">#{receptionSaisieBean.reception.statut}</span>
+        </div>
+
+        <p:panel header="En-tête">
+            <div class="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="commande" value="Commande fournisseur (envoyée ou partielle)"/>
+                    <p:autoComplete id="commande" value="#{receptionSaisieBean.reception.commandeAchat}" completeMethod="#{receptionSaisieBean.completerCommandeAchat}"
+                                    var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true" minQueryLength="0" disabled="#{receptionSaisieBean.verrouille or not empty receptionSaisieBean.reception.id}" styleClass="plein"
+                                    required="true" requiredMessage="La commande est obligatoire." placeholder="N° de commande ou fournisseur">
+                        <p:ajax event="itemSelect" listener="#{receptionSaisieBean.commandeChoisie}" process="@this" update=":f:zone"/>
+                    </p:autoComplete>
+                </div>
+                <div class="champ">
+                    <p:outputLabel value="Fournisseur"/>
+                    <p:inputText value="#{receptionSaisieBean.reception.commandeAchat.fournisseur.nom}" disabled="true" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="depot" value="Dépôt de réception"/>
+                    <p:autoComplete id="depot" value="#{receptionSaisieBean.reception.depot}" completeMethod="#{receptionSaisieBean.completerDepot}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true"
+                                    disabled="#{receptionSaisieBean.verrouille}" styleClass="plein" required="true" requiredMessage="Le dépôt est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="date" value="Date de réception"/>
+                    <p:datePicker id="date" value="#{receptionSaisieBean.reception.dateReception}" pattern="dd/MM/yyyy HH:mm" showTime="true" showIcon="true"
+                                  disabled="#{receptionSaisieBean.verrouille}" styleClass="plein" required="true" requiredMessage="La date est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel value="Dossier d'importation"/>
+                    <p:inputText value="#{receptionSaisieBean.reception.commandeAchat.dossierImport.libelleAffichage}" disabled="true" styleClass="plein"/>
+                </div>
+            </div>
+        </p:panel>
+
+        <p:panel header="Lignes reçues" styleClass="panneau-lignes">
+            <p:dataTable id="lignes" value="#{receptionSaisieBean.lignes}" var="l" rowIndexVar="i" size="small" styleClass="table-lignes"
+                         emptyMessage="Choisissez une commande : ses lignes restant à recevoir s'affichent ici.">
+                <p:column headerText="#" style="width:2.5rem">#{i + 1}</p:column>
+                <p:column headerText="Article" style="min-width:14rem">#{l.article.libelleAffichage}</p:column>
+                <p:column headerText="Commandé" styleClass="nombre" style="width:6rem"><h:outputText value="#{l.ligneCommande.quantite}"><f:convertNumber maxFractionDigits="3"/></h:outputText></p:column>
+                <p:column headerText="Reste à recevoir" styleClass="nombre" style="width:7rem"><h:outputText value="#{receptionSaisieBean.restant(l)}"><f:convertNumber maxFractionDigits="3"/></h:outputText></p:column>
+                <p:column headerText="Qté reçue" style="width:7rem">
+                    <p:inputNumber value="#{l.quantite}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{receptionSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="montant :f:total"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Emplacement" style="min-width:9rem">
+                    <p:autoComplete value="#{l.emplacement}" completeMethod="#{receptionSaisieBean.completerEmplacement}" var="o" itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}" forceSelection="true" dropdown="true" disabled="#{receptionSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="itemSelect" process="@this"/>
+                    </p:autoComplete>
+                </p:column>
+                <p:column headerText="Prix achat (FCFA)" style="width:8rem">
+                    <p:inputNumber value="#{l.prixAchatXof}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{receptionSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="cout montant :f:total"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Frais d'approche / u." style="width:8rem">
+                    <p:inputNumber value="#{l.fraisApprocheUnitaire}" decimalPlaces="0" minValue="0" thousandSeparator=" " disabled="#{receptionSaisieBean.verrouille}" styleClass="plein">
+                        <p:ajax event="change" process="@this" update="cout montant :f:total"/>
+                    </p:inputNumber>
+                </p:column>
+                <p:column headerText="Coût de revient / u." styleClass="nombre" style="width:8rem">
+                    <h:outputText id="cout" value="#{receptionSaisieBean.coutRevient(l)}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Montant" styleClass="nombre" style="width:8rem">
+                    <h:outputText id="montant" value="#{receptionSaisieBean.montant(l)}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column style="width:3rem;text-align:center" rendered="#{not receptionSaisieBean.verrouille}">
+                    <p:commandButton icon="pi pi-trash" title="Ne pas recevoir cette ligne" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                     action="#{receptionSaisieBean.retirerLigne(l)}" process="@this" update=":f:lignes :f:total"/>
+                </p:column>
+            </p:dataTable>
+            <p:commandButton value="Répartir les frais du dossier d'importation" icon="pi pi-percentage" styleClass="ui-button-outlined bouton-ajout"
+                             action="#{receptionSaisieBean.repartirFrais}" process="@this lignes" update=":f:lignes :f:total"
+                             rendered="#{receptionSaisieBean.avecDossier and not receptionSaisieBean.verrouille}"/>
+        </p:panel>
+
+        <div class="pied-document">
+            <p:outputPanel id="total" styleClass="totaux">
+                <div class="total-ttc"><span>Valeur reçue (coût de revient, FCFA)</span><h:outputText value="#{receptionSaisieBean.total}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+            </p:outputPanel>
+            <div class="boutons-document">
+                <p:commandButton value="Enregistrer" icon="pi pi-save" action="#{receptionSaisieBean.enregistrerReception}" process="@form" update=":f:zone" rendered="#{not receptionSaisieBean.verrouille}"/>
+                <p:commandButton value="Valider la réception" icon="pi pi-check-circle" styleClass="ui-button-success" action="#{receptionSaisieBean.validerReception}"
+                                 process="@form" update=":f:zone" rendered="#{not receptionSaisieBean.verrouille}">
+                    <p:confirm header="Validation" icon="pi pi-exclamation-triangle"
+                               message="Les articles vont entrer en stock au coût de revient (CUMP recalculé). La réception ne sera plus modifiable. Continuer ?"/>
+                </p:commandButton>
+                <h:outputText value="Réception validée : stock et CUMP mis à jour." styleClass="info-verrou" rendered="#{receptionSaisieBean.verrouille}"/>
+            </div>
+        </div>
+    </h:panelGroup>
+
+</p:outputPanel>
+<p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="420">
+    <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+    <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+</p:confirmDialog>
+</h:form>
+</ui:define>
+</ui:composition>

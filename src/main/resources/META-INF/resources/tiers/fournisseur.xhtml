@@ -1,0 +1,104 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Fournisseurs</ui:define>
+
+<ui:define name="contenu">
+    <h:form id="f">
+        <p:toolbar styleClass="barre">
+            <f:facet name="left">
+                <span class="ui-input-icon-left">
+                    <i class="pi pi-search"/>
+                    <p:inputText value="#{fournisseurBean.recherche}" placeholder="Rechercher…">
+                        <p:ajax event="keyup" delay="400" listener="#{fournisseurBean.reinitialiserTable}" update="tbl"/>
+                    </p:inputText>
+                </span>
+            </f:facet>
+                <f:facet name="right">
+                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{fournisseurBean.nouveau}"
+                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+                </f:facet>
+        </p:toolbar>
+
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{fournisseurBean.modele}" var="ligne" lazy="true" paginator="true"
+                     rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
+                     emptyMessage="Aucun enregistrement." stripedRows="true">
+            <p:column headerText="Code" sortBy="#{ligne.code}">#{ligne.code}</p:column>
+            <p:column headerText="Nom" sortBy="#{ligne.nom}">#{ligne.nom}</p:column>
+            <p:column headerText="Pays" sortBy="#{ligne.pays}">#{ligne.pays}</p:column>
+            <p:column headerText="Devise">#{ligne.devise.libelleAffichage}</p:column>
+            <p:column headerText="Téléphone" sortBy="#{ligne.telephone}">#{ligne.telephone}</p:column>
+            <p:column headerText="E-mail" sortBy="#{ligne.email}">#{ligne.email}</p:column>
+            <p:column headerText="NCC" sortBy="#{ligne.ncc}">#{ligne.ncc}</p:column>
+            <p:column headerText="Actions" style="width:7rem;text-align:center">
+                <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
+                                 action="#{fournisseurBean.editer(ligne)}" process="@this" update=":fd:champs"
+                                 oncomplete="PF('dlg').show()"/>
+                <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger"
+                                 action="#{fournisseurBean.supprimer(ligne)}" process="@this" update="tbl">
+                    <p:confirm header="Confirmation" message="Supprimer cet enregistrement ?" icon="pi pi-exclamation-triangle"/>
+                </p:commandButton>
+            </p:column>
+        </p:dataTable>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade" responsive="true" width="380">
+            <p:commandButton value="Non" type="button" styleClass="ui-confirmdialog-no ui-button-flat"/>
+            <p:commandButton value="Oui" type="button" styleClass="ui-confirmdialog-yes"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlg" widgetVar="dlg" header="Fournisseurs" modal="true" width="820" responsive="true"
+              closeOnEscape="true" fitViewport="true">
+        <h:form id="fd">
+            <p:outputPanel id="champs" styleClass="grille-champs">
+                <div class="champ">
+                    <p:outputLabel for="code" value="Code"/>
+                    <p:inputText id="code" value="#{fournisseurBean.selection.code}" maxlength="20" styleClass="plein" required="true" requiredMessage="Le champ « Code » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="nom" value="Nom"/>
+                    <p:inputText id="nom" value="#{fournisseurBean.selection.nom}" maxlength="150" styleClass="plein" required="true" requiredMessage="Le champ « Nom » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="pays" value="Pays"/>
+                    <p:inputText id="pays" value="#{fournisseurBean.selection.pays}" maxlength="40" styleClass="plein" required="true" requiredMessage="Le champ « Pays » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="devise" value="Devise"/>
+                    <p:autoComplete id="devise" value="#{fournisseurBean.selection.devise}" completeMethod="#{fournisseurBean.completerDevise}" var="o"
+                                itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Devise » est obligatoire."/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="telephone" value="Téléphone"/>
+                    <p:inputText id="telephone" value="#{fournisseurBean.selection.telephone}" maxlength="20" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="email" value="E-mail"/>
+                    <p:inputText id="email" value="#{fournisseurBean.selection.email}" maxlength="120" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="ncc" value="NCC"/>
+                    <p:inputText id="ncc" value="#{fournisseurBean.selection.ncc}" maxlength="20" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="delaiLivraisonJours" value="Délai livraison jours"/>
+                    <p:inputText id="delaiLivraisonJours" value="#{fournisseurBean.selection.delaiLivraisonJours}" styleClass="plein"/>
+                </div>
+                <div class="champ">
+                    <p:outputLabel for="conditionsPaiement" value="Conditions paiement"/>
+                    <p:inputText id="conditionsPaiement" value="#{fournisseurBean.selection.conditionsPaiement}" maxlength="100" styleClass="plein"/>
+                </div>
+            </p:outputPanel>
+            <div class="boutons-dialogue">
+                <p:commandButton value="Annuler" icon="pi pi-times" type="button" styleClass="ui-button-secondary"
+                                 onclick="PF('dlg').hide()"/>
+                <p:commandButton value="Enregistrer" icon="pi pi-check" action="#{fournisseurBean.enregistrer}"
+                                 process="@form" update="champs :f:tbl"
+                                 oncomplete="if (args &amp;&amp; args.succes) PF('dlg').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+</ui:define>
+</ui:composition>

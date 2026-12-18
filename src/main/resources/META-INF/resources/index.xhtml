@@ -1,0 +1,53 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml" xmlns:h="jakarta.faces.html" xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets" xmlns:p="http://primefaces.org/ui">
+
+<ui:define name="titre">Tableau de bord</ui:define>
+
+<ui:define name="contenu">
+    <div class="cartes">
+        <div class="carte">
+            <div class="etiquette">Ventes du jour (FCFA)</div>
+            <div class="valeur"><h:outputText value="#{tableauBordBean.ventesDuJour}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+        </div>
+        <div class="carte">
+            <div class="etiquette">Valeur du stock (FCFA)</div>
+            <div class="valeur"><h:outputText value="#{tableauBordBean.valeurStock}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+        </div>
+        <div class="carte">
+            <div class="etiquette">Articles actifs</div>
+            <div class="valeur"><h:outputText value="#{tableauBordBean.nombreArticles}"><f:convertNumber/></h:outputText></div>
+        </div>
+        <div class="carte alerte">
+            <div class="etiquette">Articles sous le stock minimum</div>
+            <div class="valeur">#{tableauBordBean.nombreAlertes}</div>
+        </div>
+        <div class="carte alerte">
+            <div class="etiquette">Créances clients (FCFA)</div>
+            <div class="valeur"><h:outputText value="#{tableauBordBean.totalCreances}"><f:convertNumber maxFractionDigits="0"/></h:outputText></div>
+        </div>
+    </div>
+
+    <div class="deux-colonnes">
+        <p:panel header="Alertes de stock">
+            <p:dataTable value="#{tableauBordBean.alertes}" var="a" size="small" emptyMessage="Aucune alerte.">
+                <p:column headerText="Référence">#{a.reference_interne}</p:column>
+                <p:column headerText="Désignation">#{a.designation}</p:column>
+                <p:column headerText="Dépôt">#{a.depot}</p:column>
+                <p:column headerText="Stock" styleClass="nombre">#{a.quantite}</p:column>
+                <p:column headerText="Minimum" styleClass="nombre">#{a.stock_min}</p:column>
+            </p:dataTable>
+        </p:panel>
+        <p:panel header="Factures clients non soldées">
+            <p:dataTable value="#{tableauBordBean.creances}" var="c" size="small" emptyMessage="Aucune créance.">
+                <p:column headerText="Client">#{c.nom}</p:column>
+                <p:column headerText="Facture">#{c.numero}</p:column>
+                <p:column headerText="Reste dû" styleClass="nombre">
+                    <h:outputText value="#{c.reste_du}"><f:convertNumber maxFractionDigits="0"/></h:outputText>
+                </p:column>
+                <p:column headerText="Retard (j)" styleClass="nombre">#{c.jours_retard}</p:column>
+            </p:dataTable>
+        </p:panel>
+    </div>
+</ui:define>
+</ui:composition>

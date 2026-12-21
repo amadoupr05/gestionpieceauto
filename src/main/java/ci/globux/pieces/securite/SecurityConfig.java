@@ -13,9 +13,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Sécurité : connexion par formulaire (pages JSF) et HTTP Basic (API REST).
- * Les droits sont donnés par dossier de pages, selon les rôles de la table role.
- * Le CSRF de Spring est désactivé : JSF protège déjà ses formulaires par le ViewState côté serveur.
+ * Sécurité : connexion par formulaire (pages JSF) et HTTP Basic (API REST). Les
+ * droits sont donnés par dossier de pages, selon les rôles de la table role. Le
+ * CSRF de Spring est désactivé : JSF protège déjà ses formulaires par le
+ * ViewState côté serveur.
  */
 @Configuration
 @EnableMethodSecurity
@@ -29,9 +30,10 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filtreSecurite(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .authorizeHttpRequests(a -> a
-                .requestMatchers(antMatcher("/login.xhtml"), antMatcher("/jakarta.faces.resource/**"),
+                .csrf(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(a -> a
+                .requestMatchers(antMatcher("/acc.xhtml"), antMatcher("/login.xhtml"),
+                        antMatcher("/jakarta.faces.resource/**"),
                         antMatcher("/error"), antMatcher("/verification.xhtml")).permitAll()
                 .requestMatchers(antMatcher("/referentiel/**")).hasAnyRole("ADMIN", "GERANT")
                 .requestMatchers(antMatcher("/audit/**")).hasRole("ADMIN")
@@ -45,22 +47,22 @@ public class SecurityConfig {
                 .requestMatchers(antMatcher("/caisse/**")).hasAnyRole("ADMIN", "GERANT", "CAISSIER", "COMPTABLE")
                 .requestMatchers(antMatcher("/vente/**")).hasAnyRole("ADMIN", "GERANT", "VENDEUR", "CAISSIER", "COMPTABLE")
                 .requestMatchers(antMatcher("/catalogue/prix_article.xhtml"), antMatcher("/catalogue/categorie_prix.xhtml"))
-                        .hasAnyRole("ADMIN", "GERANT")
+                .hasAnyRole("ADMIN", "GERANT")
                 .requestMatchers(antMatcher("/catalogue/**")).hasAnyRole("ADMIN", "GERANT", "ACHETEUR", "MAGASINIER")
                 .requestMatchers(antMatcher("/tiers/fournisseur.xhtml")).hasAnyRole("ADMIN", "GERANT", "ACHETEUR", "COMPTABLE")
                 .requestMatchers(antMatcher("/tiers/**")).hasAnyRole("ADMIN", "GERANT", "VENDEUR", "CAISSIER", "COMPTABLE")
                 .anyRequest().authenticated())
-            .formLogin(f -> f
+                .formLogin(f -> f
                 .loginPage("/login.xhtml")
                 .loginProcessingUrl("/login")
                 .defaultSuccessUrl("/index.xhtml", true)
                 .failureUrl("/login.xhtml?erreur=1")
                 .permitAll())
-            .logout(l -> l
+                .logout(l -> l
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login.xhtml?deconnexion=1"))
-            .httpBasic(Customizer.withDefaults())
-            .headers(h -> h.frameOptions(fo -> fo.sameOrigin()));
+                .httpBasic(Customizer.withDefaults())
+                .headers(h -> h.frameOptions(fo -> fo.sameOrigin()));
         return http.build();
     }
 }

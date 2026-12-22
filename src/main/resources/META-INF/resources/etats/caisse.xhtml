@@ -28,7 +28,7 @@
             </f:facet>
         </p:toolbar>
 
-        <p:dataTable id="tbl" value="#{etatCaisseBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
+        <p:dataTable paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}" currentPageReportTemplate="{startRecord}-{endRecord} sur {totalRecords} au total" id="tbl" value="#{etatCaisseBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
                      emptyMessage="Aucune donnée pour ces critères.">
                 <p:column headerText="Jour">
                     <h:outputText value="#{r.jour}"><f:convertDateTime type="date" pattern="dd/MM/yyyy"/></h:outputText>

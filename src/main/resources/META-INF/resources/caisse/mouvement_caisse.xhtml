@@ -19,7 +19,7 @@
             </span>
         </div>
 
-        <p:dataTable id="tbl" widgetVar="tbl" value="#{mouvementCaisseBean.modele}" var="ligne" lazy="true" paginator="true"
+        <p:dataTable paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}" currentPageReportTemplate="{startRecord}-{endRecord} sur {totalRecords} au total" id="tbl" widgetVar="tbl" value="#{mouvementCaisseBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
             <p:column headerText="Session caisse">#{ligne.sessionCaisse.libelleAffichage}</p:column>

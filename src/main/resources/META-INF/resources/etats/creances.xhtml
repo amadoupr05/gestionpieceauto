@@ -25,7 +25,7 @@
             </f:facet>
         </p:toolbar>
 
-        <p:dataTable id="tbl" value="#{etatCreancesBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
+        <p:dataTable paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}" currentPageReportTemplate="{startRecord}-{endRecord} sur {totalRecords} au total" id="tbl" value="#{etatCreancesBean.lignes}" var="r" size="small" stripedRows="true" styleClass="table-etat"
                      emptyMessage="Aucune donnée pour ces critères.">
                 <p:column headerText="Code">
                     #{r.code}

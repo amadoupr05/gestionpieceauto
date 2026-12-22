@@ -20,7 +20,7 @@
                 <p:commandButton value="Nouveau transfert" icon="pi pi-plus" action="#{transfertSaisieBean.nouveauTransfert}" process="@this" update=":f:zone"/>
             </span>
         </div>
-        <p:dataTable id="tbl" widgetVar="tbl" value="#{transfertSaisieBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+        <p:dataTable paginatorTemplate="{CurrentPageReport} {FirstPageLink} {PreviousPageLink} {PageLinks} {NextPageLink} {LastPageLink} {RowsPerPageDropdown}" currentPageReportTemplate="{startRecord}-{endRecord} sur {totalRecords} au total" id="tbl" widgetVar="tbl" value="#{transfertSaisieBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
                      paginatorPosition="bottom" size="small" stripedRows="true" emptyMessage="Aucun transfert.">
             <p:column headerText="Numéro" sortBy="#{t.numero}" filterBy="#{t.numero}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{t.numero}</p:column>
             <p:column headerText="De">#{t.depotSource.nom}</p:column>

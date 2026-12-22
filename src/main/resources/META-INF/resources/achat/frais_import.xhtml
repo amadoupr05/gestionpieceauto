@@ -6,31 +6,37 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{fraisImportBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{fraisImportBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{fraisImportBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{fraisImportBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{fraisImportBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{fraisImportBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{fraisImportBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
             <p:column headerText="Dossier import">#{ligne.dossierImport.libelleAffichage}</p:column>
-            <p:column headerText="Type" sortBy="#{ligne.type}">#{ligne.type}</p:column>
+            <p:column headerText="Type" sortBy="#{ligne.type}" filterBy="#{ligne.type}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{fraisImportBean.valeursType}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{ligne.type}
+            </p:column>
             <p:column headerText="Montant FCFA" sortBy="#{ligne.montantXof}" styleClass="nombre">
                 <h:outputText value="#{ligne.montantXof}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
             </p:column>
             <p:column headerText="Fournisseur">#{ligne.fournisseur.libelleAffichage}</p:column>
-            <p:column headerText="Pièce justificative" sortBy="#{ligne.pieceJustificative}">#{ligne.pieceJustificative}</p:column>
+            <p:column headerText="Pièce justificative" sortBy="#{ligne.pieceJustificative}" filterBy="#{ligne.pieceJustificative}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.pieceJustificative}</p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
                                  action="#{fraisImportBean.editer(ligne)}" process="@this" update=":fd:champs"
@@ -61,8 +67,8 @@
                 <div class="champ">
                     <p:outputLabel for="type" value="Type"/>
                     <p:selectOneMenu id="type" value="#{fraisImportBean.selection.type}" styleClass="plein" required="true" requiredMessage="Le champ « Type » est obligatoire.">
-                    <f:selectItems value="#{fraisImportBean.valeursType}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{fraisImportBean.valeursType}"/>
+                    </p:selectOneMenu>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="montantXof" value="Montant FCFA"/>

@@ -6,28 +6,26 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{dossierImportBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{dossierImportBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{dossierImportBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{dossierImportBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{dossierImportBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{dossierImportBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{dossierImportBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
-            <p:column headerText="Numéro" sortBy="#{ligne.numero}">#{ligne.numero}</p:column>
-            <p:column headerText="Numéro conteneur" sortBy="#{ligne.numeroConteneur}">#{ligne.numeroConteneur}</p:column>
-            <p:column headerText="Numéro BL" sortBy="#{ligne.numeroBl}">#{ligne.numeroBl}</p:column>
-            <p:column headerText="Pays origine" sortBy="#{ligne.paysOrigine}">#{ligne.paysOrigine}</p:column>
+            <p:column headerText="Numéro" sortBy="#{ligne.numero}" filterBy="#{ligne.numero}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.numero}</p:column>
+            <p:column headerText="Numéro conteneur" sortBy="#{ligne.numeroConteneur}" filterBy="#{ligne.numeroConteneur}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.numeroConteneur}</p:column>
+            <p:column headerText="Numéro BL" sortBy="#{ligne.numeroBl}" filterBy="#{ligne.numeroBl}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.numeroBl}</p:column>
+            <p:column headerText="Pays origine" sortBy="#{ligne.paysOrigine}" filterBy="#{ligne.paysOrigine}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.paysOrigine}</p:column>
             <p:column headerText="Date départ" sortBy="#{ligne.dateDepart}">
                 <h:outputText value="#{ligne.dateDepart}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
             </p:column>
@@ -93,14 +91,14 @@
                 <div class="champ">
                     <p:outputLabel for="cleRepartition" value="Clé répartition"/>
                     <p:selectOneMenu id="cleRepartition" value="#{dossierImportBean.selection.cleRepartition}" styleClass="plein" required="true" requiredMessage="Le champ « Clé répartition » est obligatoire.">
-                    <f:selectItems value="#{dossierImportBean.valeursCleRepartition}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{dossierImportBean.valeursCleRepartition}"/>
+                    </p:selectOneMenu>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="statut" value="Statut"/>
                     <p:selectOneMenu id="statut" value="#{dossierImportBean.selection.statut}" styleClass="plein" required="true" requiredMessage="Le champ « Statut » est obligatoire.">
-                    <f:selectItems value="#{dossierImportBean.valeursStatut}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{dossierImportBean.valeursStatut}"/>
+                    </p:selectOneMenu>
                 </div>
             </p:outputPanel>
             <div class="boutons-dialogue">

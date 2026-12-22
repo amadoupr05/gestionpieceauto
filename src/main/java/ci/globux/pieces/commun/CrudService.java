@@ -1,12 +1,15 @@
 package ci.globux.pieces.commun;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.From;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -18,12 +21,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Service générique : recherche paginée, lecture, enregistrement et suppression.
- * Chaque service métier hérite de cette classe et redéfinit {@link #valider(Identifiable)} pour ses règles.
- */
 @Transactional(readOnly = true)
 public abstract class CrudService<T extends Identifiable<ID>, ID> {
+
+    public record Filtre(String champ, Object valeur, boolean exact) {
+    }
 
     protected final JpaRepository<T, ID> repository;
     protected final JpaSpecificationExecutor<T> specifications;
@@ -49,14 +51,21 @@ public abstract class CrudService<T extends Identifiable<ID>, ID> {
     }
 
     public Page<T> rechercher(String texte, Pageable pageable) {
-        return specifications.findAll(specificationRecherche(texte), pageable);
+        return rechercher(texte, null, pageable);
+    }
+
+    public Page<T> rechercher(String texte, List<Filtre> filtres, Pageable pageable) {
+        return specifications.findAll(specification(texte, filtres), pageable);
     }
 
     public long compter(String texte) {
-        return specifications.count(specificationRecherche(texte));
+        return compter(texte, null);
     }
 
-    /** Suggestions pour les champs d'auto-complétion (20 résultats maximum). */
+    public long compter(String texte, List<Filtre> filtres) {
+        return specifications.count(specification(texte, filtres));
+    }
+
     public List<T> suggestions(String texte) {
         return rechercher(texte, PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, champId))).getContent();
     }
@@ -86,7 +95,6 @@ public abstract class CrudService<T extends Identifiable<ID>, ID> {
         journaliser("SUPPRESSION", entite);
     }
 
-    /** Règles de gestion propres à l'entité : lever une {@link RegleMetierException} en cas d'erreur. */
     protected void valider(T entite) {
     }
 
@@ -96,17 +104,17 @@ public abstract class CrudService<T extends Identifiable<ID>, ID> {
         }
     }
 
-    /**
-     * Recherche « contient » (insensible à la casse) sur toutes les colonnes texte déclarées.
-     * Un champ peut traverser une relation : « article.designation » (jointure externe gauche).
-     */
+    private Specification<T> specification(String texte, List<Filtre> filtres) {
+        return Specification.<T>where(specificationRecherche(texte)).and(specificationFiltres(filtres));
+    }
+
     protected Specification<T> specificationRecherche(String texte) {
         return (racine, requete, cb) -> {
             if (texte == null || texte.isBlank() || champsRecherche.isEmpty()) {
                 return null;
             }
             String motif = "%" + texte.trim().toLowerCase() + "%";
-            java.util.Map<String, From<?, ?>> jointures = new java.util.HashMap<>();
+            Map<String, From<?, ?>> jointures = new HashMap<>();
             List<Predicate> conditions = new ArrayList<>();
             for (String champ : champsRecherche) {
                 conditions.add(cb.like(cb.lower(chemin(racine, champ, jointures)), motif));
@@ -115,8 +123,52 @@ public abstract class CrudService<T extends Identifiable<ID>, ID> {
         };
     }
 
-    /** Résout « a.b.c » en créant (une seule fois par relation) les jointures externes nécessaires. */
-    private static Expression<String> chemin(From<?, ?> racine, String champ, java.util.Map<String, From<?, ?>> jointures) {
+    protected Specification<T> specificationFiltres(List<Filtre> filtres) {
+        if (filtres == null || filtres.isEmpty()) {
+            return null;
+        }
+        return (racine, requete, cb) -> {
+            Map<String, From<?, ?>> jointures = new HashMap<>();
+            List<Predicate> conditions = new ArrayList<>();
+            for (Filtre filtre : filtres) {
+                if (filtre.valeur() == null || filtre.valeur().toString().isBlank()) {
+                    continue;
+                }
+                try {
+                    Path<?> chemin = cheminGenerique(racine, filtre.champ(), jointures);
+                    conditions.add(condition(cb, chemin, filtre));
+                } catch (IllegalArgumentException e) {
+                    continue;
+                }
+            }
+            return conditions.isEmpty() ? null : cb.and(conditions.toArray(new Predicate[0]));
+        };
+    }
+
+    private static Predicate condition(CriteriaBuilder cb, Path<?> chemin, Filtre filtre) {
+        String texte = filtre.valeur().toString().trim();
+        if (filtre.exact()) {
+            Class<?> type = chemin.getJavaType();
+            if (type.isEnum()) {
+                return cb.equal(chemin, convertirEnum(type, filtre.valeur()));
+            }
+            if (type == Boolean.class || type == boolean.class) {
+                return cb.equal(chemin, Boolean.valueOf(texte));
+            }
+            return cb.equal(cb.lower(chemin.as(String.class)), texte.toLowerCase());
+        }
+        return cb.like(cb.lower(chemin.as(String.class)), "%" + texte.toLowerCase() + "%");
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object convertirEnum(Class<?> type, Object valeur) {
+        if (type.isInstance(valeur)) {
+            return valeur;
+        }
+        return Enum.valueOf((Class) type, valeur.toString().trim());
+    }
+
+    private static Expression<String> chemin(From<?, ?> racine, String champ, Map<String, From<?, ?>> jointures) {
         String[] parties = champ.split("\\.");
         From<?, ?> courant = racine;
         StringBuilder cle = new StringBuilder();
@@ -128,5 +180,18 @@ public abstract class CrudService<T extends Identifiable<ID>, ID> {
         }
         Path<String> feuille = courant.get(parties[parties.length - 1]);
         return feuille;
+    }
+
+    private static Path<?> cheminGenerique(From<?, ?> racine, String champ, Map<String, From<?, ?>> jointures) {
+        String[] parties = champ.split("\\.");
+        From<?, ?> courant = racine;
+        StringBuilder cle = new StringBuilder();
+        for (int i = 0; i < parties.length - 1; i++) {
+            cle.append(parties[i]).append('.');
+            final From<?, ?> parent = courant;
+            final String relation = parties[i];
+            courant = jointures.computeIfAbsent(cle.toString(), k -> parent.join(relation, JoinType.LEFT));
+        }
+        return courant.get(parties[parties.length - 1]);
     }
 }

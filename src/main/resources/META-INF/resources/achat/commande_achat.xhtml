@@ -8,27 +8,24 @@
 <h:form id="f">
 <p:outputPanel id="zone">
 
-    <!-- ===================================================== LISTE DES COMMANDES -->
     <h:panelGroup rendered="#{not commandeAchatSaisieBean.enEdition}" layout="block">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{commandeAchatSaisieBean.recherche}" placeholder="N°, statut…">
-                        <p:ajax event="keyup" delay="400" listener="#{commandeAchatSaisieBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-            <f:facet name="right">
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{commandeAchatSaisieBean.recherche}" placeholder="N°, statut…">
+                    <p:ajax event="keyup" delay="400" listener="#{commandeAchatSaisieBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
                 <p:commandButton value="Nouvelle commande" icon="pi pi-plus" action="#{commandeAchatSaisieBean.nouvelleCommande}"
                                  process="@this" update=":f:zone"/>
-            </f:facet>
-        </p:toolbar>
+            </span>
+        </div>
 
-        <p:dataTable id="tbl" value="#{commandeAchatSaisieBean.modele}" var="c" lazy="true" paginator="true" rows="20"
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{commandeAchatSaisieBean.modele}" var="c" lazy="true" paginator="true" rows="20"
                      rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small" stripedRows="true"
                      emptyMessage="Aucune commande.">
-            <p:column headerText="Numéro" sortBy="#{c.numero}">#{c.numero}</p:column>
+            <p:column headerText="Numéro" sortBy="#{c.numero}" filterBy="#{c.numero}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{c.numero}</p:column>
             <p:column headerText="Date" sortBy="#{c.dateCommande}">
                 <h:outputText value="#{c.dateCommande}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
             </p:column>
@@ -39,7 +36,15 @@
             <p:column headerText="Livraison prévue" sortBy="#{c.datePrevue}">
                 <h:outputText value="#{c.datePrevue}"><f:convertDateTime type="localDate" pattern="dd/MM/yyyy"/></h:outputText>
             </p:column>
-            <p:column headerText="Statut" sortBy="#{c.statut}"><span class="statut statut-#{c.statut}">#{c.statut}</span></p:column>
+            <p:column headerText="Statut" sortBy="#{c.statut}" filterBy="#{c.statut}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{commandeAchatSaisieBean.valeursStatut}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                <span class="statut statut-#{c.statut}">#{c.statut}</span>
+            </p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat"
                                  action="#{commandeAchatSaisieBean.ouvrir(c)}" process="@this" update=":f:zone"/>
@@ -52,7 +57,6 @@
         </p:dataTable>
     </h:panelGroup>
 
-    <!-- ===================================================== COMMANDE : EN-TÊTE + LIGNES -->
     <h:panelGroup rendered="#{commandeAchatSaisieBean.enEdition}" layout="block">
 
         <div class="entete-document">

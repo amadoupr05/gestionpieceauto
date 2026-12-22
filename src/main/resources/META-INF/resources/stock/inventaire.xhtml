@@ -8,29 +8,45 @@
 <h:form id="f">
 <p:outputPanel id="zone">
 
-    <!-- ===================================================== LISTE -->
     <h:panelGroup rendered="#{not inventaireBean.enEdition}" layout="block">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left"><i class="pi pi-search"/>
-                    <p:inputText value="#{inventaireBean.recherche}" placeholder="N°, dépôt, statut…">
-                        <p:ajax event="keyup" delay="400" listener="#{inventaireBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-            <f:facet name="right">
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{inventaireBean.recherche}" placeholder="N°, dépôt, statut…">
+                    <p:ajax event="keyup" delay="400" listener="#{inventaireBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
                 <p:commandButton value="Nouvel inventaire" icon="pi pi-plus" action="#{inventaireBean.nouvelInventaire}" process="@this" update=":f:zone"/>
-            </f:facet>
-        </p:toolbar>
-        <p:dataTable id="tbl" value="#{inventaireBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+            </span>
+        </div>
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{inventaireBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
                      paginatorPosition="bottom" size="small" stripedRows="true" emptyMessage="Aucun inventaire.">
-            <p:column headerText="Numéro" sortBy="#{t.numero}">#{t.numero}</p:column>
+            <p:column headerText="Numéro" sortBy="#{t.numero}" filterBy="#{t.numero}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{t.numero}</p:column>
             <p:column headerText="Dépôt">#{t.depot.libelleAffichage}</p:column>
-            <p:column headerText="Type" sortBy="#{t.type}">#{t.type}</p:column>
+            <p:column headerText="Type" sortBy="#{t.type}" filterBy="#{t.type}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{inventaireBean.valeursType}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{t.type}
+            </p:column>
             <p:column headerText="Début" sortBy="#{t.dateDebut}"><h:outputText value="#{t.dateDebut}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
             <p:column headerText="Validé le" sortBy="#{t.dateValidation}"><h:outputText value="#{t.dateValidation}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
             <p:column headerText="Validé par">#{t.validePar.libelleAffichage}</p:column>
-            <p:column headerText="Statut" sortBy="#{t.statut}"><span class="statut statut-#{t.statut eq 'EN_COURS' ? 'BROUILLON' : t.statut}">#{t.statut}</span></p:column>
+            <p:column headerText="Statut" sortBy="#{t.statut}" filterBy="#{t.statut}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItem itemLabel="EN_COURS" itemValue="EN_COURS"/>
+                        <f:selectItem itemLabel="VALIDE" itemValue="VALIDE"/>
+                        <f:selectItem itemLabel="ANNULE" itemValue="ANNULE"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                <span class="statut statut-#{t.statut eq 'EN_COURS' ? 'BROUILLON' : t.statut}">#{t.statut}</span>
+            </p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat" action="#{inventaireBean.ouvrir(t)}" process="@this" update=":f:zone"/>
                 <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger" action="#{inventaireBean.supprimer(t)}"
@@ -41,7 +57,6 @@
         </p:dataTable>
     </h:panelGroup>
 
-    <!-- ===================================================== INVENTAIRE : EN-TÊTE + LIGNES -->
     <h:panelGroup rendered="#{inventaireBean.enEdition}" layout="block">
         <div class="entete-document">
             <p:commandButton value="Retour à la liste" icon="pi pi-arrow-left" styleClass="ui-button-secondary ui-button-flat" action="#{inventaireBean.fermer}" process="@this" update=":f:zone"/>

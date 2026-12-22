@@ -8,28 +8,37 @@
 <h:form id="f">
 <p:outputPanel id="zone">
 
-    <!-- ===================================================== LISTE -->
     <h:panelGroup rendered="#{not transfertSaisieBean.enEdition}" layout="block">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left"><i class="pi pi-search"/>
-                    <p:inputText value="#{transfertSaisieBean.recherche}" placeholder="N°, statut…">
-                        <p:ajax event="keyup" delay="400" listener="#{transfertSaisieBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-            <f:facet name="right">
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{transfertSaisieBean.recherche}" placeholder="N°, statut…">
+                    <p:ajax event="keyup" delay="400" listener="#{transfertSaisieBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
                 <p:commandButton value="Nouveau transfert" icon="pi pi-plus" action="#{transfertSaisieBean.nouveauTransfert}" process="@this" update=":f:zone"/>
-            </f:facet>
-        </p:toolbar>
-        <p:dataTable id="tbl" value="#{transfertSaisieBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
+            </span>
+        </div>
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{transfertSaisieBean.modele}" var="t" lazy="true" paginator="true" rows="20" rowsPerPageTemplate="10,20,50"
                      paginatorPosition="bottom" size="small" stripedRows="true" emptyMessage="Aucun transfert.">
-            <p:column headerText="Numéro" sortBy="#{t.numero}">#{t.numero}</p:column>
+            <p:column headerText="Numéro" sortBy="#{t.numero}" filterBy="#{t.numero}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{t.numero}</p:column>
             <p:column headerText="De">#{t.depotSource.nom}</p:column>
             <p:column headerText="Vers">#{t.depotDestination.nom}</p:column>
             <p:column headerText="Envoyé le" sortBy="#{t.dateEnvoi}"><h:outputText value="#{t.dateEnvoi}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
             <p:column headerText="Reçu le" sortBy="#{t.dateReception}"><h:outputText value="#{t.dateReception}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText></p:column>
-            <p:column headerText="Statut" sortBy="#{t.statut}"><span class="statut statut-#{t.statut eq 'RECU' ? 'RECUE' : (t.statut eq 'EXPEDIE' ? 'PARTIEL' : t.statut)}">#{t.statut}</span></p:column>
+            <p:column headerText="Statut" sortBy="#{t.statut}" filterBy="#{t.statut}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItem itemLabel="BROUILLON" itemValue="BROUILLON"/>
+                        <f:selectItem itemLabel="EXPEDIE" itemValue="EXPEDIE"/>
+                        <f:selectItem itemLabel="RECU" itemValue="RECU"/>
+                        <f:selectItem itemLabel="ANNULE" itemValue="ANNULE"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                <span class="statut statut-#{t.statut eq 'RECU' ? 'RECUE' : (t.statut eq 'EXPEDIE' ? 'PARTIEL' : t.statut)}">#{t.statut}</span>
+            </p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-folder-open" title="Ouvrir" styleClass="rounded-button ui-button-flat" action="#{transfertSaisieBean.ouvrir(t)}" process="@this" update=":f:zone"/>
                 <p:commandButton icon="pi pi-trash" title="Supprimer" styleClass="rounded-button ui-button-flat ui-button-danger" action="#{transfertSaisieBean.supprimer(t)}"
@@ -40,7 +49,6 @@
         </p:dataTable>
     </h:panelGroup>
 
-    <!-- ===================================================== TRANSFERT : EN-TÊTE + LIGNES -->
     <h:panelGroup rendered="#{transfertSaisieBean.enEdition}" layout="block">
         <div class="entete-document">
             <p:commandButton value="Retour à la liste" icon="pi pi-arrow-left" styleClass="ui-button-secondary ui-button-flat" action="#{transfertSaisieBean.fermer}" process="@this" update=":f:zone"/>

@@ -6,28 +6,26 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{utilisateurBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{utilisateurBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{utilisateurBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{utilisateurBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{utilisateurBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{utilisateurBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{utilisateurBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
-            <p:column headerText="Nom" sortBy="#{ligne.nom}">#{ligne.nom}</p:column>
-            <p:column headerText="Prénom" sortBy="#{ligne.prenom}">#{ligne.prenom}</p:column>
-            <p:column headerText="Identifiant" sortBy="#{ligne.login}">#{ligne.login}</p:column>
-            <p:column headerText="Téléphone" sortBy="#{ligne.telephone}">#{ligne.telephone}</p:column>
+            <p:column headerText="Nom" sortBy="#{ligne.nom}" filterBy="#{ligne.nom}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.nom}</p:column>
+            <p:column headerText="Prénom" sortBy="#{ligne.prenom}" filterBy="#{ligne.prenom}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.prenom}</p:column>
+            <p:column headerText="Identifiant" sortBy="#{ligne.login}" filterBy="#{ligne.login}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.login}</p:column>
+            <p:column headerText="Téléphone" sortBy="#{ligne.telephone}" filterBy="#{ligne.telephone}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.telephone}</p:column>
             <p:column headerText="Magasin">#{ligne.magasin.libelleAffichage}</p:column>
             <p:column headerText="Plafond remise (%)" sortBy="#{ligne.plafondRemisePct}" styleClass="nombre">
                 <h:outputText value="#{ligne.plafondRemisePct}"><f:convertNumber maxFractionDigits="2"/></h:outputText>

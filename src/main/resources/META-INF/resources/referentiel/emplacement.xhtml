@@ -6,30 +6,28 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{emplacementBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{emplacementBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{emplacementBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{emplacementBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{emplacementBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{emplacementBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{emplacementBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
             <p:column headerText="Dépôt">#{ligne.depot.libelleAffichage}</p:column>
-            <p:column headerText="Code" sortBy="#{ligne.code}">#{ligne.code}</p:column>
-            <p:column headerText="Allée" sortBy="#{ligne.allee}">#{ligne.allee}</p:column>
-            <p:column headerText="Rayon" sortBy="#{ligne.rayon}">#{ligne.rayon}</p:column>
-            <p:column headerText="Étagère" sortBy="#{ligne.etagere}">#{ligne.etagere}</p:column>
-            <p:column headerText="Code barre" sortBy="#{ligne.codeBarre}">#{ligne.codeBarre}</p:column>
+            <p:column headerText="Code" sortBy="#{ligne.code}" filterBy="#{ligne.code}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.code}</p:column>
+            <p:column headerText="Allée" sortBy="#{ligne.allee}" filterBy="#{ligne.allee}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.allee}</p:column>
+            <p:column headerText="Rayon" sortBy="#{ligne.rayon}" filterBy="#{ligne.rayon}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.rayon}</p:column>
+            <p:column headerText="Étagère" sortBy="#{ligne.etagere}" filterBy="#{ligne.etagere}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.etagere}</p:column>
+            <p:column headerText="Code barre" sortBy="#{ligne.codeBarre}" filterBy="#{ligne.codeBarre}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.codeBarre}</p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
                                  action="#{emplacementBean.editer(ligne)}" process="@this" update=":fd:champs"

@@ -6,26 +6,24 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{taxeBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{taxeBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{taxeBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{taxeBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{taxeBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{taxeBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{taxeBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
-            <p:column headerText="Code" sortBy="#{ligne.code}">#{ligne.code}</p:column>
-            <p:column headerText="Libellé" sortBy="#{ligne.libelle}">#{ligne.libelle}</p:column>
+            <p:column headerText="Code" sortBy="#{ligne.code}" filterBy="#{ligne.code}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.code}</p:column>
+            <p:column headerText="Libellé" sortBy="#{ligne.libelle}" filterBy="#{ligne.libelle}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.libelle}</p:column>
             <p:column headerText="Taux" sortBy="#{ligne.taux}" styleClass="nombre">
                 <h:outputText value="#{ligne.taux}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
             </p:column>

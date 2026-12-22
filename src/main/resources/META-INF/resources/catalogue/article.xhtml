@@ -6,20 +6,18 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{articleBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{articleBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{articleBean.nouveau}"
-                                     process="@this" update=":fd:champs :fu" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{articleBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{articleBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{articleBean.nouveau}"
+                                 process="@this" update=":fd:champs :fu" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{articleBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
@@ -27,13 +25,21 @@
             <p:column headerText="Photo" style="width:5rem;text-align:center">
                 <h:panelGroup rendered="#{not empty ligne.photo}"><img src="#{request.contextPath}/fichiers/images/#{ligne.photo}" class="vignette" alt=""/></h:panelGroup>
             </p:column>
-            <p:column headerText="Référence interne" sortBy="#{ligne.referenceInterne}">#{ligne.referenceInterne}</p:column>
-            <p:column headerText="Désignation" sortBy="#{ligne.designation}">#{ligne.designation}</p:column>
+            <p:column headerText="Référence interne" sortBy="#{ligne.referenceInterne}" filterBy="#{ligne.referenceInterne}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.referenceInterne}</p:column>
+            <p:column headerText="Désignation" sortBy="#{ligne.designation}" filterBy="#{ligne.designation}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.designation}</p:column>
             <p:column headerText="Famille">#{ligne.famille.libelleAffichage}</p:column>
             <p:column headerText="Marque pièce">#{ligne.marquePiece.libelleAffichage}</p:column>
-            <p:column headerText="État" sortBy="#{ligne.etat}">#{ligne.etat}</p:column>
-            <p:column headerText="Unité" sortBy="#{ligne.unite}">#{ligne.unite}</p:column>
-            <p:column headerText="Code barre" sortBy="#{ligne.codeBarre}">#{ligne.codeBarre}</p:column>
+            <p:column headerText="État" sortBy="#{ligne.etat}" filterBy="#{ligne.etat}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{articleBean.valeursEtat}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{ligne.etat}
+            </p:column>
+            <p:column headerText="Unité" sortBy="#{ligne.unite}" filterBy="#{ligne.unite}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.unite}</p:column>
+            <p:column headerText="Code barre" sortBy="#{ligne.codeBarre}" filterBy="#{ligne.codeBarre}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.codeBarre}</p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
                                  action="#{articleBean.editer(ligne)}" process="@this" update=":fd:champs :fu"
@@ -97,8 +103,8 @@
                 <div class="champ">
                     <p:outputLabel for="etat" value="État"/>
                     <p:selectOneMenu id="etat" value="#{articleBean.selection.etat}" styleClass="plein" required="true" requiredMessage="Le champ « État » est obligatoire.">
-                    <f:selectItems value="#{articleBean.valeursEtat}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{articleBean.valeursEtat}"/>
+                    </p:selectOneMenu>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="unite" value="Unité"/>

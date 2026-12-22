@@ -6,27 +6,25 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{ligneDocumentVenteBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{ligneDocumentVenteBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{ligneDocumentVenteBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{ligneDocumentVenteBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{ligneDocumentVenteBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{ligneDocumentVenteBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{ligneDocumentVenteBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
             <p:column headerText="Document vente">#{ligne.documentVente.libelleAffichage}</p:column>
             <p:column headerText="Article">#{ligne.article.libelleAffichage}</p:column>
-            <p:column headerText="Désignation" sortBy="#{ligne.designation}">#{ligne.designation}</p:column>
+            <p:column headerText="Désignation" sortBy="#{ligne.designation}" filterBy="#{ligne.designation}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.designation}</p:column>
             <p:column headerText="Quantité" sortBy="#{ligne.quantite}" styleClass="nombre">
                 <h:outputText value="#{ligne.quantite}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
             </p:column>
@@ -93,8 +91,8 @@
                                 forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein"/>
                 </div>
                 <div class="champ">
-                    <p:outputLabel for="coutUnitaire" value="Cout unitaire"/>
-                    <p:inputNumber id="coutUnitaire" value="#{ligneDocumentVenteBean.selection.coutUnitaire}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Cout unitaire » est obligatoire."/>
+                    <p:outputLabel for="coutUnitaire" value="Coût unitaire"/>
+                    <p:inputNumber id="coutUnitaire" value="#{ligneDocumentVenteBean.selection.coutUnitaire}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Coût unitaire » est obligatoire."/>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="depot" value="Dépôt"/>

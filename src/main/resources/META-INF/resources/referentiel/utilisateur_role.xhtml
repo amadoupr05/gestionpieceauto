@@ -6,26 +6,24 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{utilisateurRoleBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{utilisateurRoleBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{utilisateurRoleBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{utilisateurRoleBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{utilisateurRoleBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{utilisateurRoleBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{utilisateurRoleBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
             <p:column headerText="Utilisateur">#{ligne.utilisateur.libelleAffichage}</p:column>
-            <p:column headerText="Role">#{ligne.role.libelleAffichage}</p:column>
+            <p:column headerText="Rôle">#{ligne.role.libelleAffichage}</p:column>
             <p:column headerText="Magasin">#{ligne.magasin.libelleAffichage}</p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
@@ -55,10 +53,10 @@
                                 forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Utilisateur » est obligatoire."/>
                 </div>
                 <div class="champ">
-                    <p:outputLabel for="role" value="Role"/>
+                    <p:outputLabel for="role" value="Rôle"/>
                     <p:autoComplete id="role" value="#{utilisateurRoleBean.selection.role}" completeMethod="#{utilisateurRoleBean.completerRole}" var="o"
                                 itemLabel="#{o.libelleAffichage}" itemValue="#{o}" converter="#{entiteConverter}"
-                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Role » est obligatoire."/>
+                                forceSelection="true" dropdown="true" minQueryLength="1" scrollHeight="250" styleClass="plein" required="true" requiredMessage="Le champ « Rôle » est obligatoire."/>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="magasin" value="Magasin"/>

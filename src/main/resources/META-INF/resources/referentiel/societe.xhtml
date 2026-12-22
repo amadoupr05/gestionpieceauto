@@ -6,20 +6,18 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{societeBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{societeBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{societeBean.nouveau}"
-                                     process="@this" update=":fd:champs :fu" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{societeBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{societeBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{societeBean.nouveau}"
+                                 process="@this" update=":fd:champs :fu" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{societeBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
@@ -27,13 +25,21 @@
             <p:column headerText="Logo" style="width:5rem;text-align:center">
                 <h:panelGroup rendered="#{not empty ligne.logo}"><img src="#{request.contextPath}/fichiers/images/#{ligne.logo}" class="vignette" alt=""/></h:panelGroup>
             </p:column>
-            <p:column headerText="Raison sociale" sortBy="#{ligne.raisonSociale}">#{ligne.raisonSociale}</p:column>
-            <p:column headerText="NCC" sortBy="#{ligne.ncc}">#{ligne.ncc}</p:column>
-            <p:column headerText="RCCM" sortBy="#{ligne.rccm}">#{ligne.rccm}</p:column>
-            <p:column headerText="Régime fiscal" sortBy="#{ligne.regimeFiscal}">#{ligne.regimeFiscal}</p:column>
-            <p:column headerText="Adresse" sortBy="#{ligne.adresse}">#{ligne.adresse}</p:column>
-            <p:column headerText="Téléphone" sortBy="#{ligne.telephone}">#{ligne.telephone}</p:column>
-            <p:column headerText="E-mail" sortBy="#{ligne.email}">#{ligne.email}</p:column>
+            <p:column headerText="Raison sociale" sortBy="#{ligne.raisonSociale}" filterBy="#{ligne.raisonSociale}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.raisonSociale}</p:column>
+            <p:column headerText="NCC" sortBy="#{ligne.ncc}" filterBy="#{ligne.ncc}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.ncc}</p:column>
+            <p:column headerText="RCCM" sortBy="#{ligne.rccm}" filterBy="#{ligne.rccm}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.rccm}</p:column>
+            <p:column headerText="Régime fiscal" sortBy="#{ligne.regimeFiscal}" filterBy="#{ligne.regimeFiscal}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{societeBean.valeursRegimeFiscal}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{ligne.regimeFiscal}
+            </p:column>
+            <p:column headerText="Adresse" sortBy="#{ligne.adresse}" filterBy="#{ligne.adresse}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.adresse}</p:column>
+            <p:column headerText="Téléphone" sortBy="#{ligne.telephone}" filterBy="#{ligne.telephone}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.telephone}</p:column>
+            <p:column headerText="E-mail" sortBy="#{ligne.email}" filterBy="#{ligne.email}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.email}</p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
                                  action="#{societeBean.editer(ligne)}" process="@this" update=":fd:champs :fu"
@@ -89,8 +95,8 @@
                 <div class="champ">
                     <p:outputLabel for="regimeFiscal" value="Régime fiscal"/>
                     <p:selectOneMenu id="regimeFiscal" value="#{societeBean.selection.regimeFiscal}" styleClass="plein" required="true" requiredMessage="Le champ « Régime fiscal » est obligatoire.">
-                    <f:selectItems value="#{societeBean.valeursRegimeFiscal}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{societeBean.valeursRegimeFiscal}"/>
+                    </p:selectOneMenu>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="adresse" value="Adresse"/>

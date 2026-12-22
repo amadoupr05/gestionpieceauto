@@ -6,30 +6,36 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{mouvementCaisseBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{mouvementCaisseBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{mouvementCaisseBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{mouvementCaisseBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{mouvementCaisseBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{mouvementCaisseBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{mouvementCaisseBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
             <p:column headerText="Session caisse">#{ligne.sessionCaisse.libelleAffichage}</p:column>
-            <p:column headerText="Type" sortBy="#{ligne.type}">#{ligne.type}</p:column>
+            <p:column headerText="Type" sortBy="#{ligne.type}" filterBy="#{ligne.type}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{mouvementCaisseBean.valeursType}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{ligne.type}
+            </p:column>
             <p:column headerText="Montant" sortBy="#{ligne.montant}" styleClass="nombre">
                 <h:outputText value="#{ligne.montant}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
             </p:column>
-            <p:column headerText="Motif" sortBy="#{ligne.motif}">#{ligne.motif}</p:column>
+            <p:column headerText="Motif" sortBy="#{ligne.motif}" filterBy="#{ligne.motif}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.motif}</p:column>
             <p:column headerText="Utilisateur">#{ligne.utilisateur.libelleAffichage}</p:column>
             <p:column headerText="Date mouvement" sortBy="#{ligne.dateMouvement}">
                 <h:outputText value="#{ligne.dateMouvement}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
@@ -64,8 +70,8 @@
                 <div class="champ">
                     <p:outputLabel for="type" value="Type"/>
                     <p:selectOneMenu id="type" value="#{mouvementCaisseBean.selection.type}" styleClass="plein" required="true" requiredMessage="Le champ « Type » est obligatoire.">
-                    <f:selectItems value="#{mouvementCaisseBean.valeursType}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{mouvementCaisseBean.valeursType}"/>
+                    </p:selectOneMenu>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="montant" value="Montant"/>

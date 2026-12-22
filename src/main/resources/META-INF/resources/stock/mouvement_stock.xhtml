@@ -6,20 +6,18 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{mouvementStockBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{mouvementStockBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{mouvementStockBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{mouvementStockBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{mouvementStockBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{mouvementStockBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{mouvementStockBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
@@ -27,14 +25,22 @@
             <p:column headerText="Date mouvement" sortBy="#{ligne.dateMouvement}">
                 <h:outputText value="#{ligne.dateMouvement}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
             </p:column>
-            <p:column headerText="Type" sortBy="#{ligne.type}">#{ligne.type}</p:column>
+            <p:column headerText="Type" sortBy="#{ligne.type}" filterBy="#{ligne.type}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{mouvementStockBean.valeursType}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{ligne.type}
+            </p:column>
             <p:column headerText="Article">#{ligne.article.libelleAffichage}</p:column>
             <p:column headerText="Dépôt">#{ligne.depot.libelleAffichage}</p:column>
             <p:column headerText="Emplacement">#{ligne.emplacement.libelleAffichage}</p:column>
             <p:column headerText="Quantité" sortBy="#{ligne.quantite}" styleClass="nombre">
                 <h:outputText value="#{ligne.quantite}"><f:convertNumber maxFractionDigits="3"/></h:outputText>
             </p:column>
-            <p:column headerText="Cout unitaire" sortBy="#{ligne.coutUnitaire}" styleClass="nombre">
+            <p:column headerText="Coût unitaire" sortBy="#{ligne.coutUnitaire}" styleClass="nombre">
                 <h:outputText value="#{ligne.coutUnitaire}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
             </p:column>
         </p:dataTable>
@@ -56,8 +62,8 @@
                 <div class="champ">
                     <p:outputLabel for="type" value="Type"/>
                     <p:selectOneMenu id="type" value="#{mouvementStockBean.selection.type}" styleClass="plein" required="true" requiredMessage="Le champ « Type » est obligatoire.">
-                    <f:selectItems value="#{mouvementStockBean.valeursType}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{mouvementStockBean.valeursType}"/>
+                    </p:selectOneMenu>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="article" value="Article"/>
@@ -82,11 +88,11 @@
                     <p:inputNumber id="quantite" value="#{mouvementStockBean.selection.quantite}" decimalPlaces="3" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Quantité » est obligatoire."/>
                 </div>
                 <div class="champ">
-                    <p:outputLabel for="coutUnitaire" value="Cout unitaire"/>
-                    <p:inputNumber id="coutUnitaire" value="#{mouvementStockBean.selection.coutUnitaire}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Cout unitaire » est obligatoire."/>
+                    <p:outputLabel for="coutUnitaire" value="Coût unitaire"/>
+                    <p:inputNumber id="coutUnitaire" value="#{mouvementStockBean.selection.coutUnitaire}" decimalPlaces="2" thousandSeparator=" " decimalSeparator="," styleClass="plein" required="true" requiredMessage="Le champ « Coût unitaire » est obligatoire."/>
                 </div>
                 <div class="champ">
-                    <p:outputLabel for="documentType" value="Document type"/>
+                    <p:outputLabel for="documentType" value="Type de document"/>
                     <p:inputText id="documentType" value="#{mouvementStockBean.selection.documentType}" maxlength="30" styleClass="plein"/>
                 </div>
                 <div class="champ">

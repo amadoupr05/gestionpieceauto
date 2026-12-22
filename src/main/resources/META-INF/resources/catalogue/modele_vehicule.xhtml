@@ -6,29 +6,35 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{modeleVehiculeBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{modeleVehiculeBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{modeleVehiculeBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{modeleVehiculeBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{modeleVehiculeBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{modeleVehiculeBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{modeleVehiculeBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
                      emptyMessage="Aucun enregistrement." stripedRows="true">
             <p:column headerText="Marque véhicule">#{ligne.marqueVehicule.libelleAffichage}</p:column>
-            <p:column headerText="Modèle" sortBy="#{ligne.modele}">#{ligne.modele}</p:column>
-            <p:column headerText="Version véhicule" sortBy="#{ligne.versionVehicule}">#{ligne.versionVehicule}</p:column>
-            <p:column headerText="Code moteur" sortBy="#{ligne.codeMoteur}">#{ligne.codeMoteur}</p:column>
-            <p:column headerText="Carburant" sortBy="#{ligne.carburant}">#{ligne.carburant}</p:column>
+            <p:column headerText="Modèle" sortBy="#{ligne.modele}" filterBy="#{ligne.modele}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.modele}</p:column>
+            <p:column headerText="Version véhicule" sortBy="#{ligne.versionVehicule}" filterBy="#{ligne.versionVehicule}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.versionVehicule}</p:column>
+            <p:column headerText="Code moteur" sortBy="#{ligne.codeMoteur}" filterBy="#{ligne.codeMoteur}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{ligne.codeMoteur}</p:column>
+            <p:column headerText="Carburant" sortBy="#{ligne.carburant}" filterBy="#{ligne.carburant}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{modeleVehiculeBean.valeursCarburant}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{ligne.carburant}
+            </p:column>
             <p:column headerText="Année début" sortBy="#{ligne.anneeDebut}">#{ligne.anneeDebut}</p:column>
             <p:column headerText="Année fin" sortBy="#{ligne.anneeFin}">#{ligne.anneeFin}</p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
@@ -73,9 +79,9 @@
                 <div class="champ">
                     <p:outputLabel for="carburant" value="Carburant"/>
                     <p:selectOneMenu id="carburant" value="#{modeleVehiculeBean.selection.carburant}" styleClass="plein">
-                    <f:selectItem itemLabel="—" itemValue="#{null}" noSelectionOption="true"/>
-                    <f:selectItems value="#{modeleVehiculeBean.valeursCarburant}"/>
-                </p:selectOneMenu>
+                        <f:selectItem itemLabel="—" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{modeleVehiculeBean.valeursCarburant}"/>
+                    </p:selectOneMenu>
                 </div>
                 <div class="champ">
                     <p:outputLabel for="anneeDebut" value="Année début"/>
@@ -88,8 +94,8 @@
                 <div class="champ">
                     <p:outputLabel for="type" value="Type"/>
                     <p:selectOneMenu id="type" value="#{modeleVehiculeBean.selection.type}" styleClass="plein" required="true" requiredMessage="Le champ « Type » est obligatoire.">
-                    <f:selectItems value="#{modeleVehiculeBean.valeursType}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{modeleVehiculeBean.valeursType}"/>
+                    </p:selectOneMenu>
                 </div>
             </p:outputPanel>
             <div class="boutons-dialogue">

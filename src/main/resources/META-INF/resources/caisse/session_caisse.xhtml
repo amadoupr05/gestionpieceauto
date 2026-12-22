@@ -6,20 +6,18 @@
 
 <ui:define name="contenu">
     <h:form id="f">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{sessionCaisseBean.recherche}" placeholder="Rechercher…">
-                        <p:ajax event="keyup" delay="400" listener="#{sessionCaisseBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-                <f:facet name="right">
-                    <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{sessionCaisseBean.nouveau}"
-                                     process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
-                </f:facet>
-        </p:toolbar>
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{sessionCaisseBean.recherche}" placeholder="Rechercher…">
+                    <p:ajax event="keyup" delay="400" listener="#{sessionCaisseBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:commandButton value="Nouveau" icon="pi pi-plus" action="#{sessionCaisseBean.nouveau}"
+                                 process="@this" update=":fd:champs" oncomplete="PF('dlg').show()"/>
+            </span>
+        </div>
 
         <p:dataTable id="tbl" widgetVar="tbl" value="#{sessionCaisseBean.modele}" var="ligne" lazy="true" paginator="true"
                      rows="20" rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small"
@@ -40,6 +38,15 @@
             </p:column>
             <p:column headerText="Montant compté" sortBy="#{ligne.montantCompte}" styleClass="nombre">
                 <h:outputText value="#{ligne.montantCompte}"><f:convertNumber maxFractionDigits="2"/></h:outputText>
+            </p:column>
+            <p:column headerText="Statut" sortBy="#{ligne.statut}" filterBy="#{ligne.statut}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{sessionCaisseBean.valeursStatut}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                <span class="statut">#{ligne.statut}</span>
             </p:column>
             <p:column headerText="Actions" style="width:7rem;text-align:center">
                 <p:commandButton icon="pi pi-pencil" title="Modifier" styleClass="rounded-button ui-button-flat"
@@ -97,8 +104,8 @@
                 <div class="champ">
                     <p:outputLabel for="statut" value="Statut"/>
                     <p:selectOneMenu id="statut" value="#{sessionCaisseBean.selection.statut}" styleClass="plein" required="true" requiredMessage="Le champ « Statut » est obligatoire.">
-                    <f:selectItems value="#{sessionCaisseBean.valeursStatut}"/>
-                </p:selectOneMenu>
+                        <f:selectItems value="#{sessionCaisseBean.valeursStatut}"/>
+                    </p:selectOneMenu>
                 </div>
             </p:outputPanel>
             <div class="boutons-dialogue">

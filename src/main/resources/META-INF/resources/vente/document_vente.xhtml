@@ -8,31 +8,36 @@
 <h:form id="f">
 <p:outputPanel id="zone">
 
-    <!-- ===================================================== LISTE DES DOCUMENTS -->
     <h:panelGroup rendered="#{not documentVenteSaisieBean.enEdition}" layout="block">
-        <p:toolbar styleClass="barre">
-            <f:facet name="left">
-                <span class="ui-input-icon-left">
-                    <i class="pi pi-search"/>
-                    <p:inputText value="#{documentVenteSaisieBean.recherche}" placeholder="N°, type, statut…">
-                        <p:ajax event="keyup" delay="400" listener="#{documentVenteSaisieBean.reinitialiserTable}" update="tbl"/>
-                    </p:inputText>
-                </span>
-            </f:facet>
-            <f:facet name="right">
-                <p:selectOneMenu id="typeNouveau" value="#{documentVenteSaisieBean.typeNouveau}" style="margin-right:.5rem">
+        <div class="recherche-barre">
+            <span class="recherche-champ">
+                <i class="pi pi-search"/>
+                <p:inputText value="#{documentVenteSaisieBean.recherche}" placeholder="N°, type, statut…">
+                    <p:ajax event="keyup" delay="400" listener="#{documentVenteSaisieBean.reinitialiserTable}" update="tbl"/>
+                </p:inputText>
+            </span>
+            <span class="recherche-actions">
+                <p:selectOneMenu id="typeNouveau" value="#{documentVenteSaisieBean.typeNouveau}">
                     <f:selectItems value="#{documentVenteSaisieBean.valeursType}"/>
                 </p:selectOneMenu>
                 <p:commandButton value="Nouveau document" icon="pi pi-plus" action="#{documentVenteSaisieBean.nouveauDocument}"
                                  process="@this typeNouveau" update=":f:zone"/>
-            </f:facet>
-        </p:toolbar>
+            </span>
+        </div>
 
-        <p:dataTable id="tbl" value="#{documentVenteSaisieBean.modele}" var="d" lazy="true" paginator="true" rows="20"
+        <p:dataTable id="tbl" widgetVar="tbl" value="#{documentVenteSaisieBean.modele}" var="d" lazy="true" paginator="true" rows="20"
                      rowsPerPageTemplate="10,20,50,100" paginatorPosition="bottom" size="small" stripedRows="true"
                      emptyMessage="Aucun document.">
-            <p:column headerText="Type" sortBy="#{d.type}">#{d.type}</p:column>
-            <p:column headerText="Numéro" sortBy="#{d.numero}">#{d.numero}</p:column>
+            <p:column headerText="Type" sortBy="#{d.type}" filterBy="#{d.type}" filterMatchMode="exact">
+                <f:facet name="filter">
+                    <p:selectOneMenu onchange="PF('tbl').filter()" styleClass="ui-custom-filter" style="width:100%">
+                        <f:selectItem itemLabel="Tous" itemValue="" noSelectionOption="true"/>
+                        <f:selectItems value="#{documentVenteSaisieBean.valeursType}"/>
+                    </p:selectOneMenu>
+                </f:facet>
+                #{d.type}
+            </p:column>
+            <p:column headerText="Numéro" sortBy="#{d.numero}" filterBy="#{d.numero}" filterMatchMode="contains" filterPlaceholder="Filtrer…">#{d.numero}</p:column>
             <p:column headerText="Date" sortBy="#{d.dateDocument}">
                 <h:outputText value="#{d.dateDocument}"><f:convertDateTime type="localDateTime" pattern="dd/MM/yyyy HH:mm"/></h:outputText>
             </p:column>
@@ -55,7 +60,6 @@
         </p:dataTable>
     </h:panelGroup>
 
-    <!-- ===================================================== DOCUMENT : EN-TÊTE + LIGNES -->
     <h:panelGroup rendered="#{documentVenteSaisieBean.enEdition}" layout="block">
 
         <div class="entete-document">
